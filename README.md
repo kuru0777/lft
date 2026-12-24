@@ -1,4 +1,4 @@
-# LFT
+# LFT (Local File Transfer)
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -6,9 +6,9 @@
 
 ## English
 
-LFT sends files, folders and text between Windows and Android devices on the same network.
-There's no account and it works without internet: files go straight to the other device,
-never through a server.
+LFT is short for Local File Transfer. It sends files, folders and text between Windows and
+Android devices on the same network. There's no account and it works without internet: files
+go straight to the other device, never through a server.
 
 The app is in English and Turkish. It follows your system: Turkish on a Turkish system,
 English everywhere else.
@@ -194,8 +194,9 @@ Tests: `flutter test`
 
 ## Türkçe
 
-Aynı ağdaki Windows ve Android cihazlar arasında dosya, klasör ve metin aktarır. Hesap
-açmazsın, internet gerekmez; dosyalar bir sunucudan geçmeden doğrudan karşı cihaza gider.
+LFT, Local File Transfer'ın (yerel dosya aktarımı) kısaltması. Aynı ağdaki Windows ve
+Android cihazlar arasında dosya, klasör ve metin aktarır. Hesap açmazsın, internet
+gerekmez; dosyalar bir sunucudan geçmeden doğrudan karşı cihaza gider.
 
 Sistemin dili Türkçeyse LFT de Türkçedir, değilse İngilizce açılır.
 
