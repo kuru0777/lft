@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Açılış ekranı arayüzle aynı renkte (lib/ui/theme.dart). colors.xml'i simge üreten program yazar. -->
+<resources>
+    <color name="splash_background">#EEECFB</color>
+    <color name="splash_left">#2231E6</color>
+    <color name="splash_right">#FF8A65</color>
+</resources>

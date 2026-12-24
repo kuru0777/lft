@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paylaş menüsündeki telefon -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M46.5,33h15.0a4.5,4.5 0 0 1 4.5,4.5v33.0a4.5,4.5 0 0 1 -4.5,4.5h-15.0a4.5,4.5 0 0 1 -4.5,-4.5v-33.0a4.5,4.5 0 0 1 4.5,-4.5zM46.5,38h15a1,1 0 0 1 1,1v27a1,1 0 0 1 -1,1h-15a1,1 0 0 1 -1,-1v-27a1,1 0 0 1 1,-1zM52,70h4a1,1 0 0 1 0,2h-4a1,1 0 0 1 0,-2z"/>
+</vector>

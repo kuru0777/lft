@@ -1,0 +1,34 @@
+name: lft
+description: "Aynı ağdaki cihazlar arasında sunucusuz dosya ve metin aktarımı."
+publish_to: 'none'
+version: 1.4.0+7
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  android_file_picker: ^2.4.1
+  desktop_drop: ^0.8.4
+  ffi: ^2.2.0
+  file_picker: ^13.6.3
+  flutter:
+    sdk: flutter
+  meta: ^1.18.0
+  path_provider: ^2.1.6
+  pointycastle: ^4.0.0
+  qr: ^4.0.0
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex.ttf

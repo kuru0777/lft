@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tam bir daire, iki yarısı kayarak LFT işaretine dönüşür. Android 12 ve sonrası, hareketsiz bir
+     simgeyi küçük bir resme çizip büyüttüğü için bulanık gösterir; hareketliyi doğrudan çizer.
+     Şekil make_icon.py'deki ile aynı. -->
+<animated-vector
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group android:name="left">
+                <path
+                    android:fillColor="@color/splash_left"
+                    android:pathData="M52.67,44.23V78.53A3.075,3.075 0 0 1 49.05,81.56A20.5,20.5 0 0 1 49.05,41.2A3.075,3.075 0 0 1 52.67,44.23Z"/>
+            </group>
+            <group android:name="right">
+                <path
+                    android:fillColor="@color/splash_right"
+                    android:pathData="M55.33,29.47V63.77A3.075,3.075 0 0 0 58.95,66.8A20.5,20.5 0 0 0 58.95,26.44A3.075,3.075 0 0 0 55.33,29.47Z"/>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="left">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="380"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="translateY"
+                android:startOffset="120"
+                android:valueFrom="-7.38"
+                android:valueTo="0"
+                android:valueType="floatType"/>
+        </aapt:attr>
+    </target>
+    <target android:name="right">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="380"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="translateY"
+                android:startOffset="120"
+                android:valueFrom="7.38"
+                android:valueTo="0"
+                android:valueType="floatType"/>
+        </aapt:attr>
+    </target>
+</animated-vector>
