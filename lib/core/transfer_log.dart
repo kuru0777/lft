@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'language.dart';
 import 'models.dart';
 
 /// Süren ve biten aktarımlar.
@@ -76,7 +77,11 @@ class TransferLog {
           transfer.viaLink && transfer.direction == TransferDirection.send;
       if (transfer.status == TransferStatus.active &&
           now.difference(transfer.lastActivity) > limit * (asking ? 10 : 1)) {
-        finish(transfer, TransferStatus.failed, 'Bağlantı koptu');
+        finish(
+          transfer,
+          TransferStatus.failed,
+          tr('Bağlantı koptu', 'Connection lost'),
+        );
       }
     }
   }

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../core/language.dart';
 import 'theme.dart';
 
 /// Kenarı dalgalı yuvarlak: [petals] çıkıntı sayısı, [depth] derinliği.
@@ -135,9 +136,12 @@ class _DeviceShapeState extends State<DeviceShape>
         ? scheme.received
         : (scheme.primaryContainer, scheme.onPrimaryContainer);
     final (icon, label) = switch (widget.platform) {
-      'android' || 'ios' => (Icons.smartphone_rounded, 'Telefon'),
-      'windows' => (Icons.desktop_windows_rounded, 'Bilgisayar'),
-      _ => (Icons.laptop_rounded, 'Bilgisayar'),
+      'android' || 'ios' => (Icons.smartphone_rounded, tr('Telefon', 'Phone')),
+      'windows' => (
+        Icons.desktop_windows_rounded,
+        tr('Bilgisayar', 'Computer'),
+      ),
+      _ => (Icons.laptop_rounded, tr('Bilgisayar', 'Computer')),
     };
     final duration = Motion.of(context, Motion.medium);
     return RepaintBoundary(

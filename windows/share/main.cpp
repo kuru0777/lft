@@ -126,7 +126,8 @@ void Deliver(const ShareTarget::ShareOperation& operation) {
   if (arguments.empty()) {
     const std::wstring text = ReadText(operation.Data());
     if (text.empty()) {
-      operation.ReportError(L"Bu içerik LFT ile gönderilemiyor.");
+      operation.ReportError(Tr(L"Bu içerik LFT ile gönderilemiyor.",
+                               L"LFT cannot send this kind of content."));
       return;
     }
     // Kodlanır, çünkü her argüman tek satırda taşınır.
@@ -139,7 +140,8 @@ void Deliver(const ShareTarget::ShareOperation& operation) {
   if (SendToApp(arguments)) {
     operation.ReportCompleted();
   } else {
-    operation.ReportError(L"LFT açılamadı. Yeniden dene.");
+    operation.ReportError(Tr(L"LFT açılamadı. Yeniden dene.",
+                             L"Could not open LFT. Try again."));
   }
 }
 
@@ -159,7 +161,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ wchar_t*,
       Deliver(operation);
       return EXIT_SUCCESS;
     } catch (const winrt::hresult_error& error) {
-      operation.ReportError(L"LFT paylaşılanı okuyamadı. " + error.message());
+      operation.ReportError(Tr(L"LFT paylaşılanı okuyamadı. ",
+                               L"LFT could not read what was shared. ") +
+                            error.message());
     }
   } catch (const std::exception&) {
   } catch (const winrt::hresult_error&) {

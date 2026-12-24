@@ -28,6 +28,10 @@ inline constexpr char kTextFlag[] = "--text=";
 
 std::wstring ExecutablePath();
 
+// Windows'un görüntüleme dili Türkçeyse ilki. Dart'taki karşılığı:
+// lib/core/language.dart
+const wchar_t* Tr(const wchar_t* turkish, const wchar_t* english);
+
 // Kullanıcının kayıt defterindeki ayarlar. Kayıt, uygulamanın başka klasördeki
 // bir kopyasınınsa kapalı sayılır.
 bool AutostartEnabled();

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_background">Background and transfers</string>
+    <string name="channel_incoming">Incoming</string>
+    <string name="ready">LFT is ready to receive</string>
+    <string name="accept">Accept</string>
+    <string name="decline">Decline</string>
+    <string name="send_clipboard">Send clipboard</string>
+    <string name="choose_folder">Choose folder</string>
+    <string name="clipboard_private">The text on the clipboard is private, not sent</string>
+    <string name="autostart_hint">Turn on LFT in the list</string>
+    <string name="folder_permission">No longer allowed to write to the folder</string>
+    <string name="no_space">Not enough space</string>
+    <string name="folder_failed">Could not write to the folder</string>
+</resources>

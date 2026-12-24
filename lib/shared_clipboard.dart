@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'core/language.dart';
 import 'core/models.dart';
 import 'core/node.dart';
 import 'native.dart';
@@ -121,9 +122,14 @@ class SharedClipboard {
 
   /// Kullanıcının elle gönderdiği metin. Sonucu anlatan cümleyi döndürür.
   Future<String> sendNow(String text) async {
-    if (text.trim().isEmpty) return 'Panoda metin yok';
+    if (text.trim().isEmpty) {
+      return tr('Panoda metin yok', 'There is no text on the clipboard');
+    }
     if (text.length > maxLength) {
-      return 'Panodaki metin çok uzun. Metin olarak gönderebilirsin.';
+      return tr(
+        'Panodaki metin çok uzun. Metin olarak gönderebilirsin.',
+        'The text on the clipboard is too long. Send it with the Text button instead.',
+      );
     }
     _isEcho(text);
     // Bekleyen eski bir metin bunun üstüne yazılmasın.
@@ -132,9 +138,17 @@ class SharedClipboard {
       for (final id in devices().toList()) _sendTo(id, text),
     ]);
     final sent = [for (final (name, _) in results) ?name];
-    if (sent.isNotEmpty) return 'Pano gönderildi: ${sent.join(', ')}';
+    if (sent.isNotEmpty) {
+      return tr(
+        'Pano gönderildi: ${sent.join(', ')}',
+        'Clipboard sent: ${sent.join(', ')}',
+      );
+    }
     return results.map((result) => result.$2).nonNulls.firstOrNull ??
-        'Ortak pano açık olan cihaz şu an görünmüyor';
+        tr(
+          'Ortak pano açık olan cihaz şu an görünmüyor',
+          'No device sharing the clipboard is in reach right now',
+        );
   }
 
   /// Ulaştıysa cihazın adını, ulaşmadıysa nedenini verir.
@@ -149,7 +163,13 @@ class SharedClipboard {
       _noteAnswer(id, accepted);
       return accepted
           ? (peer.name, null)
-          : (null, '${peer.name} ortak panoyu henüz açmadı');
+          : (
+              null,
+              tr(
+                '${peer.name} ortak panoyu henüz açmadı',
+                '${peer.name} has not turned on the shared clipboard yet',
+              ),
+            );
     } on LftException catch (error) {
       return (null, error.message);
     }

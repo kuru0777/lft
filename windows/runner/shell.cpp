@@ -119,6 +119,11 @@ std::wstring ExecutablePath() {
   return path;
 }
 
+const wchar_t* Tr(const wchar_t* turkish, const wchar_t* english) {
+  return PRIMARYLANGID(::GetUserDefaultUILanguage()) == LANG_TURKISH ? turkish
+                                                                     : english;
+}
+
 bool AutostartEnabled() {
   if (ReadString(kRunKey, kValueName) != AutostartCommand()) {
     return false;
@@ -154,7 +159,7 @@ bool ShellMenuEnabled() {
 
 void SetShellMenu(bool enabled, const std::wstring& target_id,
                   const std::wstring& target_name) {
-  const std::wstring label = L"LFT ile gönder";
+  const std::wstring label = Tr(L"LFT ile gönder", L"Send with LFT");
   bool changed = false;
   for (const wchar_t* key : kMenuKeys) {
     changed |= enabled ? WriteMenuEntry(key, label, MenuCommand())
@@ -352,9 +357,9 @@ void TrayIcon::Notify(const std::wstring& title, const std::wstring& text) {
 
 TrayIcon::Choice TrayIcon::ShowMenu(POINT at) {
   HMENU menu = ::CreatePopupMenu();
-  ::AppendMenuW(menu, MF_STRING, 1, L"LFT'yi aç");
+  ::AppendMenuW(menu, MF_STRING, 1, Tr(L"LFT'yi aç", L"Open LFT"));
   ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  ::AppendMenuW(menu, MF_STRING, 2, L"Çıkış");
+  ::AppendMenuW(menu, MF_STRING, 2, Tr(L"Çıkış", L"Exit"));
   ::SetMenuDefaultItem(menu, 1, FALSE);
   // Öne geçmezsek başka yere tıklanınca menü açık kalır.
   ::SetForegroundWindow(owner_);

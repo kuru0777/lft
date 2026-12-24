@@ -266,7 +266,7 @@ void FlutterWindow::OnCopied() {
 
 void FlutterWindow::SetProgress(int percent) {
   if (percent >= 0 && progress_ < 0) {
-    ::ShutdownBlockReasonCreate(GetHandle(), L"Dosya aktarımı sürüyor");
+    ::ShutdownBlockReasonCreate(GetHandle(), Tr(L"Dosya aktarımı sürüyor", L"A file transfer is running"));
   } else if (percent < 0 && progress_ >= 0) {
     ::ShutdownBlockReasonDestroy(GetHandle());
   }

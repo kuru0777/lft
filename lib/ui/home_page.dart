@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 
+import '../core/language.dart';
 import '../app_controller.dart';
 import '../core/models.dart';
 import 'dialogs.dart';
@@ -159,7 +160,7 @@ class _HomePageState extends State<HomePage> {
                 padding: const EdgeInsets.only(bottom: 20),
                 child: _Transfers(
                   app: _app,
-                  title: 'Sürenler',
+                  title: tr('Sürenler', 'In progress'),
                   finished: false,
                 ),
               ),
@@ -168,7 +169,11 @@ class _HomePageState extends State<HomePage> {
               Padding(
                 key: const ValueKey('bitenler'),
                 padding: const EdgeInsets.only(top: 20),
-                child: _Transfers(app: _app, title: 'Bitenler', finished: true),
+                child: _Transfers(
+                  app: _app,
+                  title: tr('Bitenler', 'Finished'),
+                  finished: true,
+                ),
               ),
           ],
         ),
@@ -197,7 +202,10 @@ class _HomePageState extends State<HomePage> {
                       flex: 5,
                       child: _column(
                         padding,
-                        _Transfers(app: _app, title: 'Aktarımlar'),
+                        _Transfers(
+                          app: _app,
+                          title: tr('Aktarımlar', 'Transfers'),
+                        ),
                       ),
                     ),
                   ],
@@ -247,7 +255,7 @@ class _HomePageState extends State<HomePage> {
               children: [
                 ActionRow(
                   icon: Icons.content_paste_go_rounded,
-                  title: 'Panoyu gönder',
+                  title: tr('Panoyu gönder', 'Send clipboard'),
                   detail: sharing.map((d) => d.name).join(', '),
                   onTap: _app.sendClipboard,
                 ),
@@ -259,14 +267,14 @@ class _HomePageState extends State<HomePage> {
           'başlık',
           SectionTitle(
             ready && peers.isNotEmpty
-                ? 'Hangisine gönderelim?'
-                : 'Yakındaki cihazlar',
+                ? tr('Hangisine gönderelim?', 'Send to which one?')
+                : tr('Yakındaki cihazlar', 'Nearby devices'),
             action: TextButton(
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (_) => AddByAddressDialog(app: _app),
               ),
-              child: const Text('IP ile ekle'),
+              child: Text(tr('IP ile ekle', 'Add by IP')),
             ),
           ),
           gap: 20,
@@ -291,8 +299,14 @@ class _HomePageState extends State<HomePage> {
               children: [
                 ActionRow(
                   icon: Icons.qr_code_2_rounded,
-                  title: 'Link ya da karekodla gönder',
-                  detail: 'LFT kurulu olmayan cihazlar için',
+                  title: tr(
+                    'Link ya da karekodla gönder',
+                    'Send with a link or QR code',
+                  ),
+                  detail: tr(
+                    'LFT kurulu olmayan cihazlar için',
+                    'For devices without LFT',
+                  ),
                   onTap: _app.shareDraftAsLink,
                 ),
               ],
@@ -306,8 +320,14 @@ class _HomePageState extends State<HomePage> {
               children: [
                 ActionRow(
                   icon: Icons.qr_code_2_rounded,
-                  title: 'Link ya da karekodla al',
-                  detail: 'LFT kurulu olmayan cihazlardan',
+                  title: tr(
+                    'Link ya da karekodla al',
+                    'Receive with a link or QR code',
+                  ),
+                  detail: tr(
+                    'LFT kurulu olmayan cihazlardan',
+                    'From devices without LFT',
+                  ),
                   onTap: _app.openReceiveLink,
                 ),
               ],
@@ -348,7 +368,9 @@ class _Header extends StatelessWidget {
               ),
               Text(
                 address ??
-                    (node.started ? 'Ağ bağlantısı yok' : 'Ağa bağlanılıyor'),
+                    (node.started
+                        ? tr('Ağ bağlantısı yok', 'No network connection')
+                        : tr('Ağa bağlanılıyor', 'Connecting to the network')),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: address == null && node.started
                       ? scheme.error
@@ -359,13 +381,13 @@ class _Header extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Yardım',
+          tooltip: tr('Yardım', 'Help'),
           icon: const Icon(Icons.help_outline_rounded),
           onPressed: () => open(HelpPage(app: app)),
         ),
         const SizedBox(width: 4),
         IconButton.filledTonal(
-          tooltip: 'Ayarlar',
+          tooltip: tr('Ayarlar', 'Settings'),
           icon: const Icon(Icons.tune_rounded),
           onPressed: () => open(SettingsPage(app: app)),
         ),
@@ -397,14 +419,14 @@ class _Transfers extends StatelessWidget {
           action: transfers.any((t) => t.isFinished)
               ? TextButton(
                   onPressed: app.node.removeFinished,
-                  child: const Text('Bitenleri temizle'),
+                  child: Text(tr('Bitenleri temizle', 'Clear finished')),
                 )
               : null,
         ),
         SegmentedList(
           children: [
             if (transfers.isEmpty && finished == null)
-              const Padding(
+              Padding(
                 key: ValueKey('boş'),
                 padding: EdgeInsets.fromLTRB(16, 20, 20, 20),
                 child: Row(
@@ -413,7 +435,10 @@ class _Transfers extends StatelessWidget {
                     SizedBox(width: 14),
                     Expanded(
                       child: Muted(
-                        'Gönderdiklerin ve aldıkların burada durur.',
+                        tr(
+                          'Gönderdiklerin ve aldıkların burada durur.',
+                          'What you send and receive shows up here.',
+                        ),
                       ),
                     ),
                   ],
@@ -436,7 +461,7 @@ class _Searching extends StatelessWidget {
   const _Searching({super.key});
 
   @override
-  Widget build(BuildContext context) => const SegmentedList(
+  Widget build(BuildContext context) => SegmentedList(
     children: [
       Padding(
         padding: EdgeInsets.all(16),
@@ -446,8 +471,11 @@ class _Searching extends StatelessWidget {
             SizedBox(width: 16),
             Expanded(
               child: Muted(
-                'Aranıyor. Diğer cihazda da LFT açık ve aynı Wi-Fi ağında '
-                'olmalı.',
+                tr(
+                  'Aranıyor. Diğer cihazda da LFT açık ve aynı Wi-Fi ağında '
+                      'olmalı.',
+                  'Searching. LFT has to be open on the other device too, on the same Wi-Fi network.',
+                ),
               ),
             ),
           ],
@@ -481,18 +509,24 @@ class _FirewallCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Diğer cihazlar bu bilgisayara dosya gönderemiyor',
+                    tr(
+                      'Diğer cihazlar bu bilgisayara dosya gönderemiyor',
+                      'Other devices cannot send files to this computer',
+                    ),
                     style: theme.textTheme.titleLarge,
                   ),
                   const SizedBox(height: 6),
-                  const Muted(
-                    'Windows Güvenlik Duvarı LFT\'yi engelliyor. İzin yalnızca '
-                    'aynı ağdaki cihazlar için açılır.',
+                  Muted(
+                    tr(
+                      'Windows Güvenlik Duvarı LFT\'yi engelliyor. İzin yalnızca '
+                          'aynı ağdaki cihazlar için açılır.',
+                      'Windows Firewall is blocking LFT. The permission only covers devices on the same network.',
+                    ),
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: app.allowThroughFirewall,
-                    child: const Text('İzin ver'),
+                    child: Text(tr('İzin ver', 'Allow')),
                   ),
                 ],
               ),

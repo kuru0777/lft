@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lft/app_controller.dart';
 import 'package:lft/core/identity.dart';
+import 'package:lft/core/language.dart';
 import 'package:lft/core/models.dart';
 import 'package:lft/core/node.dart';
 import 'package:lft/core/save_place.dart';
@@ -133,7 +134,7 @@ void main() {
     await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Salon PC');
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Salon PC'), findsOneWidget, reason: 'çıkınca kaydedilir');
 
@@ -284,6 +285,24 @@ void main() {
     expect(title(['tatil/a.jpg', 'b.jpg']), '2 dosya: a.jpg');
   });
 
+  testWidgets('sistemin dili değişince arayüz de değişir', (tester) async {
+    addTearDown(() => isTurkish = true);
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await pump(tester, const Size(400, 800));
+    await tester.pumpAndSettle();
+    expect(find.text('Ne gönderelim?'), findsOneWidget);
+
+    tester.platformDispatcher.localesTestValue = const [Locale('en', 'GB')];
+    await tester.pumpAndSettle();
+    expect(find.text('What to send?'), findsOneWidget);
+    expect(find.text('Nearby devices'), findsOneWidget);
+    expect(find.text('Yakındaki cihazlar'), findsNothing);
+
+    tester.platformDispatcher.localesTestValue = const [Locale('tr')];
+    await tester.pumpAndSettle();
+    expect(find.text('Ne gönderelim?'), findsOneWidget);
+  });
+
   testWidgets('yanıtlanmadan çıkılan istek bildirimle hatırlatılır', (
     tester,
   ) async {
@@ -356,7 +375,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
     expect(app.node.sharesClipboard!(pc), isTrue);
     expect(app.autoAccepts('pc'), isFalse);
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Panoyu gönder'), findsOneWidget);
 
@@ -548,7 +567,7 @@ void main() {
       for (final page in ['Ayarlar', 'Yardım']) {
         await tester.tap(find.byTooltip(page));
         await tester.pumpAndSettle();
-        await tester.pageBack();
+        await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
       }
       app.node.debugOffer(offerFrom(phone));

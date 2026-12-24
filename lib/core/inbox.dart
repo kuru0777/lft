@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'language.dart';
 import 'models.dart';
 import 'names.dart';
 import 'pipe.dart';
@@ -114,7 +115,11 @@ class Inbox {
     final accepted = await arrival.decision.future.timeout(
       offerTimeout,
       onTimeout: () {
-        log.finish(transfer, TransferStatus.failed, 'Yanıt verilmedi');
+        log.finish(
+          transfer,
+          TransferStatus.failed,
+          tr('Yanıt verilmedi', 'No answer was given'),
+        );
         return false;
       },
     );
@@ -199,7 +204,9 @@ class Inbox {
       final batch = BytesBuilder(copy: false);
       var left = meta.size;
       await for (final chunk in request.timeout(stallTimeout)) {
-        if (transfer.isFinished) throw const LftException('İptal edildi');
+        if (transfer.isFinished) {
+          throw LftException(tr('İptal edildi', 'Cancelled'));
+        }
         left -= chunk.length;
         batch.add(chunk);
         if (batch.length >= _batch) {
@@ -210,8 +217,14 @@ class Inbox {
       }
       await writing;
       if (batch.isNotEmpty) await output.write(batch.takeBytes());
-      if (left != 0) throw const LftException('Dosya eksik geldi');
-      if (transfer.isFinished) throw const LftException('İptal edildi');
+      if (left != 0) {
+        throw LftException(
+          tr('Dosya eksik geldi', 'The file arrived incomplete'),
+        );
+      }
+      if (transfer.isFinished) {
+        throw LftException(tr('İptal edildi', 'Cancelled'));
+      }
       final path = await output.finish();
       output = null;
       _saved(transfer, path);
@@ -243,9 +256,11 @@ class Inbox {
 
   static String _describe(Object error) => switch (error) {
     LftException(:final message) => message,
-    FileSystemException() =>
+    FileSystemException() => tr(
       'Dosya kaydedilemedi: ${error.osError?.message.trim() ?? error.message}',
-    _ => 'Bağlantı koptu',
+      'Could not save the file: ${error.osError?.message.trim() ?? error.message}',
+    ),
+    _ => tr('Bağlantı koptu', 'Connection lost'),
   };
 
   static List<FileMeta> parseFiles(Object? json) {

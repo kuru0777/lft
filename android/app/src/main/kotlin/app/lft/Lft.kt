@@ -44,7 +44,7 @@ object Lft {
         NativeBridge.sharedCopies(context).deleteRecursively()
         val messenger = it.dartExecutor.binaryMessenger
         bridge = NativeBridge(context.applicationContext, messenger)
-        TreeWriter(context.applicationContext.contentResolver, messenger)
+        TreeWriter(context.applicationContext, messenger)
         it.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
     }
 

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'language.dart';
 import 'identity.dart';
 import 'models.dart';
 
@@ -74,9 +75,12 @@ class PeerClient {
     if (peer.outdated) throw LftException.tooOld(peer);
     final body = utf8.encode(jsonEncode({...content, 'from': _self.info()}));
     if (body.length > maxJsonBytes) {
-      throw const LftException(
-        'Tek seferde gönderilemeyecek kadar çok dosya var. Klasörü sıkıştırıp '
-        'gönder.',
+      throw LftException(
+        tr(
+          'Tek seferde gönderilemeyecek kadar çok dosya var. Klasörü sıkıştırıp '
+              'gönder.',
+          'Too many files to send at once. Compress the folder into one file first.',
+        ),
       );
     }
     return _post(path, body, {
@@ -102,12 +106,18 @@ class PeerClient {
 
   /// Cihaza neden ulaşılamadığı.
   String describe(Object error) => error is HandshakeException
-      ? "${peer.name} cihazının kimliği doğrulanamadı. LFT'yi orada kapatıp "
-            'yeniden aç.'
+      ? tr(
+          "${peer.name} cihazının kimliği doğrulanamadı. LFT'yi orada kapatıp "
+              'yeniden aç.',
+          'Could not verify the identity of ${peer.name}. Close LFT there and open it again.',
+        )
       : peer.platform == 'windows'
-      ? "${peer.name} cihazına ulaşılamadı. Orada LFT'ye güvenlik duvarı izni "
-            'verildi mi?'
-      : '${peer.name} cihazına ulaşılamadı';
+      ? tr(
+          "${peer.name} cihazına ulaşılamadı. Orada LFT'ye güvenlik duvarı izni "
+              'verildi mi?',
+          'Could not reach ${peer.name}. Is LFT allowed through the firewall there?',
+        )
+      : tr('${peer.name} cihazına ulaşılamadı', 'Could not reach ${peer.name}');
 }
 
 /// Aktarımın bittiğini karşı tarafa söyler. [error] yoksa bu bir iptaldir.

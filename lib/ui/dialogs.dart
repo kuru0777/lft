@@ -3,21 +3,28 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/language.dart';
 import '../app_controller.dart';
 import '../core/models.dart';
 import 'parts.dart';
 
 /// Gönderilecek şeyin nereden geleceği.
 enum DraftSource {
-  files('Dosya', Icons.insert_drive_file_rounded),
-  media('Fotoğraf', Icons.photo_library_rounded),
-  folder('Klasör', Icons.folder_rounded),
-  text('Metin', Icons.article_rounded);
+  files(Icons.insert_drive_file_rounded),
+  media(Icons.photo_library_rounded),
+  folder(Icons.folder_rounded),
+  text(Icons.article_rounded);
 
-  const DraftSource(this.label, this.icon);
+  const DraftSource(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String get label => switch (this) {
+    files => tr('Dosya', 'File'),
+    media => tr('Fotoğraf', 'Photo'),
+    folder => tr('Klasör', 'Folder'),
+    text => tr('Metin', 'Text'),
+  };
 
   static List<DraftSource> get available => [
     files,
@@ -29,7 +36,10 @@ enum DraftSource {
 /// Dokunulan cihaza neyin gideceğini sorar: dar ekranda alttan açılan liste,
 /// geniş pencerede diğerleri gibi ortada bir kutu.
 Future<DraftSource?> askDraftSource(BuildContext context, Peer peer) {
-  final title = '${peer.name} cihazına ne gönderelim?';
+  final title = tr(
+    '${peer.name} cihazına ne gönderelim?',
+    'What do you want to send to ${peer.name}?',
+  );
   if (MediaQuery.sizeOf(context).width >= 600) {
     return showDialog<DraftSource>(
       context: context,
@@ -40,7 +50,7 @@ Future<DraftSource?> askDraftSource(BuildContext context, Peer peer) {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç'),
+            child: Text(tr('Vazgeç', 'Cancel')),
           ),
         ],
       ),
@@ -125,7 +135,11 @@ class _ComposeTextDialogState extends State<ComposeTextDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.sendsNow ? 'Metin gönder' : 'Metin yaz'),
+    title: Text(
+      widget.sendsNow
+          ? tr('Metin gönder', 'Send text')
+          : tr('Metin yaz', 'Write text'),
+    ),
     content: SizedBox(
       width: 420,
       child: Column(
@@ -143,8 +157,8 @@ class _ComposeTextDialogState extends State<ComposeTextDialog> {
                 autofocus: true,
                 minLines: 4,
                 maxLines: 8,
-                decoration: const InputDecoration(
-                  hintText: 'Metin ya da bağlantı',
+                decoration: InputDecoration(
+                  hintText: tr('Metin ya da bağlantı', 'Text or link'),
                 ),
               ),
             ),
@@ -157,7 +171,7 @@ class _ComposeTextDialogState extends State<ComposeTextDialog> {
             ),
             onPressed: _paste,
             icon: const Icon(Icons.content_paste_rounded, size: 20),
-            label: const Text('Panodan yapıştır'),
+            label: Text(tr('Panodan yapıştır', 'Paste from clipboard')),
           ),
         ],
       ),
@@ -165,13 +179,15 @@ class _ComposeTextDialogState extends State<ComposeTextDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Vazgeç'),
+        child: Text(tr('Vazgeç', 'Cancel')),
       ),
       ValueListenableBuilder(
         valueListenable: _text,
         builder: (context, value, _) => FilledButton(
           onPressed: value.text.trim().isEmpty ? null : _submit,
-          child: Text(widget.sendsNow ? 'Gönder' : 'Tamam'),
+          child: Text(
+            widget.sendsNow ? tr('Gönder', 'Send') : tr('Tamam', 'Done'),
+          ),
         ),
       ),
     ],
@@ -201,7 +217,12 @@ class _AddByAddressDialogState extends State<AddByAddressDialog> {
   Future<void> _submit() async {
     final parsed = InternetAddress.tryParse(_address.text.trim());
     if (parsed == null || parsed.type != InternetAddressType.IPv4) {
-      setState(() => _error = '192.168.1.20 gibi bir adres yaz.');
+      setState(
+        () => _error = tr(
+          '192.168.1.20 gibi bir adres yaz.',
+          'Type an address like 192.168.1.20.',
+        ),
+      );
       return;
     }
     setState(() {
@@ -222,7 +243,7 @@ class _AddByAddressDialogState extends State<AddByAddressDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('IP ile ekle'),
+    title: Text(tr('IP ile ekle', 'Add by IP')),
     content: SizedBox(
       width: 380,
       child: TextField(
@@ -232,7 +253,10 @@ class _AddByAddressDialogState extends State<AddByAddressDialog> {
         onSubmitted: (_) => _busy ? null : _submit(),
         decoration: InputDecoration(
           hintText: '192.168.1.20',
-          helperText: 'Diğer cihazda, adının altında yazar.',
+          helperText: tr(
+            'Diğer cihazda, adının altında yazar.',
+            'Shown under the name of the other device, on that device.',
+          ),
           errorText: _error,
           errorMaxLines: 3,
         ),
@@ -241,11 +265,11 @@ class _AddByAddressDialogState extends State<AddByAddressDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Vazgeç'),
+        child: Text(tr('Vazgeç', 'Cancel')),
       ),
       FilledButton(
         onPressed: _busy ? null : _submit,
-        child: Text(_busy ? 'Aranıyor…' : 'Ekle'),
+        child: Text(_busy ? tr('Aranıyor…', 'Searching…') : tr('Ekle', 'Add')),
       ),
     ],
   );

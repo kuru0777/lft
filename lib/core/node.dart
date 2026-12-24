@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 
+import 'language.dart';
 import 'discovery.dart';
 import 'identity.dart';
 import 'inbox.dart';
@@ -232,8 +233,11 @@ class LftNode {
     }
     throw LftException(
       foundSelf
-          ? 'Bu, bu cihazın adresi'
-          : 'Cihaza ulaşılamadı. LFT orada açık mı, aynı ağda mısınız?',
+          ? tr('Bu, bu cihazın adresi', 'That is the address of this device')
+          : tr(
+              'Cihaza ulaşılamadı. LFT orada açık mı, aynı ağda mısınız?',
+              'Could not reach the device. Is LFT open there, and are you on the same network?',
+            ),
     );
   }
 
@@ -472,7 +476,8 @@ class LftNode {
     await request.reply(200);
   }
 
-  static const _theyCancelled = 'Karşı taraf iptal etti';
+  static String get _theyCancelled =>
+      tr('Karşı taraf iptal etti', 'Cancelled by the other side');
 
   // ------------------------------------------------------------------- testler
 

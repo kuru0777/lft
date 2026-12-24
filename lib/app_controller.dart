@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/language.dart';
 import 'android_place.dart';
 import 'core/models.dart';
 import 'core/names.dart';
@@ -83,7 +84,12 @@ class AppController extends ChangeNotifier {
       await node.start();
     } on Object catch (error) {
       debugPrint('Ağ açılamadı: $error');
-      onMessage?.call('Ağ açılamadı. LFT\'yi kapatıp yeniden aç.');
+      onMessage?.call(
+        tr(
+          'Ağ açılamadı. LFT\'yi kapatıp yeniden aç.',
+          'Could not open the network. Close LFT and open it again.',
+        ),
+      );
     }
     notifyListeners();
     Native.listen(
@@ -237,7 +243,10 @@ class AppController extends ChangeNotifier {
     final offer = _lastOffer;
     if (offer == null) return;
     _announce(
-      '${offer.peer.name} dosya göndermek istiyor',
+      tr(
+        '${offer.peer.name} dosya göndermek istiyor',
+        '${offer.peer.name} wants to send you files',
+      ),
       _describe(offer),
       offerId: offer.id,
     );
@@ -247,7 +256,7 @@ class AppController extends ChangeNotifier {
     if (texts.length >= 20) return false;
     texts.add(ReceivedText(from, text));
     _announce(
-      '${from.name} metin gönderdi',
+      tr('${from.name} metin gönderdi', '${from.name} sent you text'),
       text.length > 500 ? text.substring(0, 500) : text,
     );
     notifyListeners();
@@ -285,7 +294,7 @@ class AppController extends ChangeNotifier {
 
   static String _describe(Transfer transfer) => transfer.files.length == 1
       ? shortName(transfer.files.single.name)
-      : '${transfer.files.length} dosya';
+      : countFiles(transfer.files.length);
 
   void _announceEnd(Transfer transfer) {
     final received = transfer.direction == TransferDirection.receive;
@@ -296,14 +305,29 @@ class AppController extends ChangeNotifier {
       case TransferStatus.done:
         _announce(
           received
-              ? '${transfer.peer.name} cihazından alındı'
-              : '${transfer.peer.name} cihazına gönderildi',
+              ? tr(
+                  '${transfer.peer.name} cihazından alındı',
+                  'Received from ${transfer.peer.name}',
+                )
+              : tr(
+                  '${transfer.peer.name} cihazına gönderildi',
+                  'Sent to ${transfer.peer.name}',
+                ),
           what,
         );
       case TransferStatus.failed:
-        _announce('Aktarım tamamlanamadı', transfer.error ?? what);
+        _announce(
+          tr('Aktarım tamamlanamadı', 'Transfer failed'),
+          transfer.error ?? what,
+        );
       case TransferStatus.declined when !received:
-        _announce('${transfer.peer.name} kabul etmedi', what);
+        _announce(
+          tr(
+            '${transfer.peer.name} kabul etmedi',
+            '${transfer.peer.name} declined',
+          ),
+          what,
+        );
       case _:
     }
   }
@@ -323,14 +347,20 @@ class AppController extends ChangeNotifier {
     final (String, int)? work = active.isNotEmpty
         ? (
             active.first.direction == TransferDirection.send
-                ? '${active.first.peer.name} cihazına gönderiliyor'
-                : '${active.first.peer.name} cihazından alınıyor',
+                ? tr(
+                    '${active.first.peer.name} cihazına gönderiliyor',
+                    'Sending to ${active.first.peer.name}',
+                  )
+                : tr(
+                    '${active.first.peer.name} cihazından alınıyor',
+                    'Receiving from ${active.first.peer.name}',
+                  ),
             (active.first.progress * 100).floor(),
           )
         : waiting
-        ? ('Onay bekleniyor', -1)
+        ? (tr('Onay bekleniyor', 'Waiting for approval'), -1)
         : node.link != null
-        ? ('Link paylaşımı açık', -1)
+        ? (tr('Link paylaşımı açık', 'Link sharing is on'), -1)
         : null;
     if (work == _lastWork) return;
     final now = DateTime.now();
@@ -353,7 +383,10 @@ class AppController extends ChangeNotifier {
 
   static Future<SavePlace?> _choosePlace() async {
     final folder = await FilePicker.pickDirectory(
-      dialogTitle: 'Dosyalar nereye kaydedilsin?',
+      dialogTitle: tr(
+        'Dosyalar nereye kaydedilsin?',
+        'Where should the files be saved?',
+      ),
       windowsOptions: _modal,
       androidOptions: const FilePickerAndroidOptions(
         safOptions: AndroidSAFOptions(
@@ -379,7 +412,12 @@ class AppController extends ChangeNotifier {
         place = await choosePlace();
       } on PlatformException catch (error) {
         debugPrint('Klasör seçilemedi: $error');
-        onMessage?.call('Klasör seçilemedi. Başka bir klasör dene.');
+        onMessage?.call(
+          tr(
+            'Klasör seçilemedi. Başka bir klasör dene.',
+            'Could not use that folder. Try another one.',
+          ),
+        );
       } finally {
         _choosing = false;
       }
@@ -388,8 +426,14 @@ class AppController extends ChangeNotifier {
         place.close();
         onMessage?.call(
           offer.status == TransferStatus.failed
-              ? 'Süre doldu, istek kapandı. Yeniden göndermesini iste.'
-              : '${offer.peer.name} bu arada vazgeçti',
+              ? tr(
+                  'Süre doldu, istek kapandı. Yeniden göndermesini iste.',
+                  'The request timed out. Ask them to send it again.',
+                )
+              : tr(
+                  '${offer.peer.name} bu arada vazgeçti',
+                  '${offer.peer.name} cancelled in the meantime',
+                ),
         );
         return;
       }
@@ -472,15 +516,23 @@ class AppController extends ChangeNotifier {
   void _onClipRequest(Peer from) {
     if (!clipboard.asked(from)) return;
     _announce(
-      '${from.name} ortak pano açmak istiyor',
-      'Yanıtlamak için LFT\'yi aç',
+      tr(
+        '${from.name} ortak pano açmak istiyor',
+        '${from.name} wants to share the clipboard',
+      ),
+      tr('Yanıtlamak için LFT\'yi aç', 'Open LFT to answer'),
     );
     notifyListeners();
   }
 
   Future<void> _onClip(Peer from, String text, Duration age) async {
     if (await clipboard.received(text, age) && visible) {
-      onMessage?.call('${from.name} panosu buraya kopyalandı');
+      onMessage?.call(
+        tr(
+          '${from.name} panosu buraya kopyalandı',
+          'Copied from the clipboard of ${from.name}',
+        ),
+      );
     }
   }
 
@@ -511,18 +563,33 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// Sistemin dili değişti: ekrandakiler ve Windows menüleri yeniden yazılsın.
+  void languageChanged() {
+    _published = null;
+    unawaited(_publishTargets());
+    _reportWork();
+    notifyListeners();
+  }
+
   final List<String> _sought = [];
 
   /// Şu an aranan hızlı hedefin adı.
   String? get seeking => _sought.lastOrNull;
 
   Future<Peer?> _seek(String id) async {
-    final name = devices[id]?.name ?? 'Cihaz';
+    final name = devices[id]?.name ?? tr('Cihaz', 'that device');
     _sought.add(name);
     notifyListeners();
     final peer = await node.find(id);
     _sought.remove(name);
-    if (peer == null) onMessage?.call('$name bulunamadı. Orada LFT açık mı?');
+    if (peer == null) {
+      onMessage?.call(
+        tr(
+          '$name bulunamadı. Orada LFT açık mı?',
+          '$name was not found. Is LFT open there?',
+        ),
+      );
+    }
     notifyListeners();
     return peer;
   }
@@ -570,7 +637,12 @@ class AppController extends ChangeNotifier {
       if (direct.entries.toList() case [final only]) {
         unawaited(_sendPathsTo(only.key, only.value, report));
       } else {
-        report.fail('Tek bir cihaz ve en az bir dosya yazılmalı');
+        report.fail(
+          tr(
+            'Tek bir cihaz ve en az bir dosya yazılmalı',
+            'Give exactly one device and at least one file',
+          ),
+        );
       }
       return;
     }
@@ -607,20 +679,31 @@ class AppController extends ChangeNotifier {
       ];
       // Sonucu isteyen program, eksik giden dosyayı gitti sanmasın.
       if (report != null && missing.isNotEmpty) {
-        return report.fail('Bulunamadı: ${missing.join(', ')}');
+        return report.fail(
+          tr(
+            'Bulunamadı: ${missing.join(', ')}',
+            'Not found: ${missing.join(', ')}',
+          ),
+        );
       }
       final files = await LocalFile.expand(paths);
       if (files.isNotEmpty) {
         return await sendDirect(id, files: files, report: report);
       }
-      report?.fail('Klasörde dosya yok');
+      report?.fail(tr('Klasörde dosya yok', 'The folder has no files'));
       if (report == null) {
-        _announce('Gönderilecek dosya bulunamadı', paths.join(', '));
+        _announce(
+          tr('Gönderilecek dosya bulunamadı', 'No files to send'),
+          paths.join(', '),
+        );
       }
     } on FileSystemException catch (error) {
       debugPrint('Dosya okunamadı: $error');
       report?.fail(LocalFile.describe(error));
-      _announce('Dosyalar gönderilemedi', 'Erişim iznini kontrol et.');
+      _announce(
+        tr('Dosyalar gönderilemedi', 'Could not send the files'),
+        tr('Erişim iznini kontrol et.', 'Check that you have access to them.'),
+      );
     }
   }
 
@@ -636,16 +719,16 @@ class AppController extends ChangeNotifier {
     final peer = await _seek(id);
     if (peer != null) {
       _announce(
-        '${peer.name} cihazına gönderiliyor',
+        tr('${peer.name} cihazına gönderiliyor', 'Sending to ${peer.name}'),
         text ??
             (files.length == 1
                 ? shortName(files.single.name)
-                : '${files.length} dosya'),
+                : countFiles(files.length)),
       );
       return _send(peer, what, report);
     }
     if (report != null) {
-      return report.notFound(devices[id]?.name ?? 'Cihaz');
+      return report.notFound(devices[id]?.name ?? tr('Cihaz', 'that device'));
     }
     if (text != null) {
       draft.text = text;
@@ -703,7 +786,9 @@ class AppController extends ChangeNotifier {
       if (shared != null) unawaited(_useShared(shared));
     } on PlatformException catch (error) {
       debugPrint('Paylaşılan alınamadı: $error');
-      onMessage?.call('Paylaşılan içerik okunamadı.');
+      onMessage?.call(
+        tr('Paylaşılan içerik okunamadı.', 'Could not read what was shared.'),
+      );
     }
     if (opening) opened();
   }
@@ -721,7 +806,9 @@ class AppController extends ChangeNotifier {
     } else if (hasText) {
       draft.text = text;
     } else {
-      onMessage?.call('Paylaşılan içerik okunamadı.');
+      onMessage?.call(
+        tr('Paylaşılan içerik okunamadı.', 'Could not read what was shared.'),
+      );
     }
   }
 
@@ -751,7 +838,12 @@ class AppController extends ChangeNotifier {
     try {
       if (what.text case final text?) {
         await node.sendText(peer, text);
-        onMessage?.call('Metin ${peer.name} cihazına gönderildi');
+        onMessage?.call(
+          tr(
+            'Metin ${peer.name} cihazına gönderildi',
+            'Text sent to ${peer.name}',
+          ),
+        );
         return;
       }
       final (:files, :release) = await _hold(what.files);
@@ -879,7 +971,7 @@ class AppController extends ChangeNotifier {
       await checkFirewall();
     }
     if (firewallBlocked) {
-      onMessage?.call('İzin eklenemedi.');
+      onMessage?.call(tr('İzin eklenemedi.', 'Could not add the permission.'));
     } else {
       unawaited(node.discovery.announce());
     }
@@ -907,7 +999,12 @@ class AppController extends ChangeNotifier {
       await Directory(node.saveDirectory).create(recursive: true);
       await Native.reveal(node.saveDirectory);
     } on FileSystemException {
-      onMessage?.call('Klasör açılamadı. Diski takılı mı?');
+      onMessage?.call(
+        tr(
+          'Klasör açılamadı. Diski takılı mı?',
+          'Could not open the folder. Is its drive connected?',
+        ),
+      );
     }
   }
 

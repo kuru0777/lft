@@ -36,12 +36,24 @@ UninstallDisplayIcon={app}\lft.exe
 UninstallDisplayName=LFT
 
 [Languages]
+; Windows'un dili Türkçeyse Türkçe, değilse ilk sıradaki kullanılır.
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
+
+[CustomMessages]
+en.ShareTask=Add LFT to the Windows Share window. For this, LFT's certificate is trusted on this computer.
+tr.ShareTask=Windows'un Paylaş penceresine ekle. Bunun için LFT'nin sertifikası bu bilgisayarda güvenilir sayılır.
+en.Firewall=Adding the firewall rule...
+tr.Firewall=Güvenlik duvarı izni ekleniyor...
+en.ShareFailed=LFT is installed but could not be added to the Windows Share window. Everything else works. Details: %TEMP%\LFT-Paylas.log
+tr.ShareFailed=LFT kuruldu ama Windows'un Paylaş penceresine eklenemedi. Uygulamanın geri kalanı çalışır. Ayrıntı: %TEMP%\LFT-Paylas.log
+en.DeleteSettings=Delete LFT's settings and identity on this computer for all users?%n%nChoose No if you will install it again: known devices and settings are kept. Received files stay in place either way.
+tr.DeleteSettings=LFT'nin bu bilgisayardaki ayarları ve kimliği bütün kullanıcılar için silinsin mi?%n%nYeniden kuracaksan Hayır'ı seç: tanıdığı cihazlar ve ayarlar kalır. Alınan dosyalar her durumda yerinde kalır.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 ; Windows orada yalnızca imzasına güvendiği paketleri gösterir (bkz. tool/share_package.ps1).
-Name: "share"; Description: "Windows'un Paylaş penceresine ekle. Bunun için LFT'nin sertifikası bu bilgisayarda güvenilir sayılır."; MinVersion: 10.0.19041
+Name: "share"; Description: "{cm:ShareTask}"; MinVersion: 10.0.19041
 
 [InstallDelete]
 ; Eski sürümden kalan, artık kullanılmayan dosyalar birikmesin.
@@ -64,7 +76,7 @@ Name: "{autodesktop}\LFT"; Filename: "{app}\lft.exe"; Tasks: desktopicon
 [Run]
 ; Yalnızca aynı ağdaki cihazlara izin verir. Önce silmek, güncellemede kuralın çoğalmasını önler.
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all dir=in program=""{app}\lft.exe"""; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=LFT dir=in action=allow profile=any remoteip=localsubnet program=""{app}\lft.exe"""; Flags: runhidden; StatusMsg: "Güvenlik duvarı izni ekleniyor..."
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=LFT dir=in action=allow profile=any remoteip=localsubnet program=""{app}\lft.exe"""; Flags: runhidden; StatusMsg: "{cm:Firewall}"
 Filename: "{app}\lft.exe"; Description: "{cm:LaunchProgram,LFT}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]
@@ -112,8 +124,7 @@ begin
   { Paket yoksa sertifikaya güvenmek için de neden yok. }
   SetUpShare('-Remove', False);
   if WizardIsTaskSelected('share') then
-    SuppressibleMsgBox('LFT kuruldu ama Windows''un Paylaş penceresine eklenemedi. '
-      + 'Uygulamanın geri kalanı çalışır. Ayrıntı: %TEMP%\LFT-Paylas.log', mbInformation, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('ShareFailed'), mbInformation, MB_OK, IDOK);
 end;
 
 function InitializeSetup: Boolean;
@@ -168,8 +179,7 @@ begin
     usAppMutexCheck: CloseRunningApp;
     usUninstall: begin
       DeleteUserKeys;
-      DeleteUserFiles(SuppressibleMsgBox('LFT''nin bu bilgisayardaki ayarları ve kimliği bütün kullanıcılar için silinsin mi?'
-        + #13#10#13#10 + 'Yeniden kuracaksan Hayır''ı seç: tanıdığı cihazlar ve ayarlar kalır. Alınan dosyalar her durumda yerinde kalır.',
+      DeleteUserFiles(SuppressibleMsgBox(CustomMessage('DeleteSettings'),
         mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES);
     end;
   end;

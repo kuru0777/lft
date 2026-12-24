@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/language.dart';
 import '../app_controller.dart';
 import 'dialogs.dart';
 import 'format.dart';
@@ -34,16 +35,16 @@ class DraftCard extends StatelessWidget {
     final busy = draft.preparing || app.seeking != null;
 
     final title = dragging
-        ? 'Bırak, ekleyeyim'
+        ? tr('Bırak, ekleyeyim', 'Drop to add')
         : app.seeking != null
-        ? '${app.seeking} aranıyor'
+        ? tr('${app.seeking} aranıyor', 'Looking for ${app.seeking}')
         : draft.preparing
-        ? 'Hazırlanıyor'
+        ? tr('Hazırlanıyor', 'Getting ready')
         : files.isNotEmpty
-        ? '${files.length} dosya, ${formatBytes(draft.bytes)}'
+        ? '${countFiles(files.length)}, ${formatBytes(draft.bytes)}'
         : text != null
-        ? 'Metin hazır'
-        : 'Ne gönderelim?';
+        ? tr('Metin hazır', 'Text is ready')
+        : tr('Ne gönderelim?', 'What to send?');
 
     return AnimatedContainer(
       duration: Motion.of(context, Motion.short),
@@ -74,7 +75,7 @@ class DraftCard extends StatelessWidget {
               ),
               if (draft.isNotEmpty || draft.preparing)
                 IconButton(
-                  tooltip: 'Vazgeç',
+                  tooltip: tr('Vazgeç', 'Cancel'),
                   color: foreground,
                   icon: const Icon(Icons.close_rounded),
                   onPressed: draft.clear,
@@ -210,10 +211,10 @@ class _Buttons extends StatelessWidget {
     );
     final onTap = onPressed == null ? null : () => onPressed!(source);
     final label = editing
-        ? 'Düzenle'
+        ? tr('Düzenle', 'Edit')
         : emphasize
         ? source.label
-        : '${source.label} ekle';
+        : tr('${source.label} ekle', 'Add ${source.label.toLowerCase()}');
     final icon = editing ? Icons.edit_rounded : source.icon;
     if (!tall) {
       return FilledButton.icon(

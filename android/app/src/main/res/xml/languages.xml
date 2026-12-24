@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13'ten beri uygulamanın dili telefonun ayarlarından ayrıca seçilebilir. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en"/>
+    <locale android:name="tr"/>
+</locale-config>

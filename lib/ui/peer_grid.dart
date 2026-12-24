@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/language.dart';
 import '../core/models.dart';
 import 'parts.dart';
 import 'shapes.dart';
@@ -112,7 +113,7 @@ class _PeerTile extends StatelessWidget {
     );
     final detail = Text(
       busy
-          ? 'Aktarılıyor'
+          ? tr('Aktarılıyor', 'Transferring')
           : ready
           ? tapToSend
           : peer.address,

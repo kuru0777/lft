@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../core/language.dart';
 import '../app_controller.dart';
 import 'mark.dart';
 import 'progress.dart';
@@ -34,33 +35,46 @@ class _IntroPageState extends State<IntroPage> {
   final _pages = PageController();
   int _page = 0;
 
-  static final _steps = [
+  static List<({Widget picture, String title, String text})> get _steps => [
     (
       picture: const _MeetPicture(),
-      title: 'Cihazlar birbirini bulur',
-      text:
-          'LFT\'yi diğer cihazda da aç. İkisi aynı Wi-Fi ağındaysa birkaç '
-          'saniye içinde listede görünür. Hesap, sunucu ya da internet '
-          'gerekmez.',
+      title: tr('Cihazlar birbirini bulur', 'Devices find each other'),
+      text: tr(
+        'LFT\'yi diğer cihazda da aç. İkisi aynı Wi-Fi ağındaysa birkaç '
+            'saniye içinde listede görünür. Hesap, sunucu ya da internet '
+            'gerekmez.',
+        'Open LFT on the other device too. If both are on the same Wi-Fi network, it shows up in the list within seconds. No account, server or internet needed.',
+      ),
     ),
     (
       picture: const _SendPicture(),
-      title: 'Seç, sonra cihaza ${Platform.isAndroid ? 'dokun' : 'tıkla'}',
+      title: tr(
+        'Seç, sonra cihaza ${Platform.isAndroid ? 'dokun' : 'tıkla'}',
+        'Pick, then ${Platform.isAndroid ? 'tap' : 'click'} a device',
+      ),
       text: Platform.isAndroid
-          ? 'Dosya, fotoğraf ya da metin seç, sonra cihaza dokun. Karşı taraf '
-                'kabul edince gider. Başka uygulamaların Paylaş menüsünde de '
-                'LFT var.'
-          : 'Dosya, klasör ya da metin seç, sonra cihaza tıkla. Karşı taraf '
-                'kabul edince gider. Dosyaları pencereye sürükleyip '
-                'bırakabilirsin de.',
+          ? tr(
+              'Dosya, fotoğraf ya da metin seç, sonra cihaza dokun. Karşı taraf '
+                  'kabul edince gider. Başka uygulamaların Paylaş menüsünde de '
+                  'LFT var.',
+              'Pick a file, photo or text, then tap a device. It is sent once the other side accepts. You will also find LFT in the Share menu of other apps.',
+            )
+          : tr(
+              'Dosya, klasör ya da metin seç, sonra cihaza tıkla. Karşı taraf '
+                  'kabul edince gider. Dosyaları pencereye sürükleyip '
+                  'bırakabilirsin de.',
+              'Pick a file, folder or text, then click a device. It is sent once the other side accepts. You can also drag files into the window.',
+            ),
     ),
     (
       picture: const _LinkPicture(),
-      title: 'LFT\'si olmayan da alır',
-      text:
-          'Link ya da karekodla, tarayıcısı olan her cihazla dosya '
-          'alışverişi yaparsın. Sormadan kabul, ortak pano ve arka planda '
-          'çalışma kapalı gelir; istersen ayarlardan açarsın.',
+      title: tr('LFT\'si olmayan da alır', 'Works without LFT too'),
+      text: tr(
+        'Link ya da karekodla, tarayıcısı olan her cihazla dosya '
+            'alışverişi yaparsın. Sormadan kabul, ortak pano ve arka planda '
+            'çalışma kapalı gelir; istersen ayarlardan açarsın.',
+        'With a link or QR code you can exchange files with any device that has a browser. Accepting without asking, the shared clipboard and running in the background are off until you turn them on in settings.',
+      ),
     ),
   ];
 
@@ -107,7 +121,7 @@ class _IntroPageState extends State<IntroPage> {
                         visible: !last,
                         child: TextButton(
                           onPressed: _close,
-                          child: const Text('Atla'),
+                          child: Text(tr('Atla', 'Skip')),
                         ),
                       ),
                     ),
@@ -139,7 +153,7 @@ class _IntroPageState extends State<IntroPage> {
                                   padding: const EdgeInsets.only(right: 8),
                                   child: FilledButton.tonal(
                                     onPressed: () => _go(max(0, _page - 1)),
-                                    child: const Text('Geri'),
+                                    child: Text(tr('Geri', 'Back')),
                                   ),
                                 ),
                               ),
@@ -148,7 +162,11 @@ class _IntroPageState extends State<IntroPage> {
                           Expanded(
                             child: FilledButton(
                               onPressed: last ? _close : () => _go(_page + 1),
-                              child: Text(last ? 'Başla' : 'Devam'),
+                              child: Text(
+                                last
+                                    ? tr('Başla', 'Start')
+                                    : tr('Devam', 'Next'),
+                              ),
                             ),
                           ),
                         ],
@@ -201,7 +219,10 @@ class _IntroPageState extends State<IntroPage> {
   Widget _dots(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Sayfa ${_page + 1} / ${_steps.length}',
+      label: tr(
+        'Sayfa ${_page + 1} / ${_steps.length}',
+        'Page ${_page + 1} of ${_steps.length}',
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         spacing: 8,

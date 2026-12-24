@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../core/language.dart';
 import '../app_controller.dart';
 import '../known_devices.dart';
 import 'parts.dart';
@@ -85,8 +86,10 @@ class _SettingsPageState extends State<SettingsPage> {
     onPopInvokedWithResult: (_, _) => _app.rename(_name.text),
     child: ListenableBuilder(
       listenable: _app,
-      builder: (context, _) =>
-          ColumnPage(title: 'Ayarlar', children: _content(context)),
+      builder: (context, _) => ColumnPage(
+        title: tr('Ayarlar', 'Settings'),
+        children: _content(context),
+      ),
     ),
   );
 
@@ -100,7 +103,7 @@ class _SettingsPageState extends State<SettingsPage> {
       borderSide: BorderSide.none,
     );
     return [
-      const _Heading('Cihaz adı'),
+      _Heading(tr('Cihaz adı', 'Device name')),
       TextField(
         controller: _name,
         maxLength: 48,
@@ -127,20 +130,26 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
         child: SelectableText(
           addresses.isEmpty
-              ? 'Ağ bağlantısı yok'
-              : 'IP adresi: ${addresses.join(', ')}',
+              ? tr('Ağ bağlantısı yok', 'No network connection')
+              : tr(
+                  'IP adresi: ${addresses.join(', ')}',
+                  'IP address: ${addresses.join(', ')}',
+                ),
           style: text.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),
-      const _Heading('Sormadan kabul et'),
+      _Heading(tr('Sormadan kabul et', 'Accept without asking')),
       SegmentedList(
         children: [
           _Switch(
             key: const ValueKey('herkes'),
-            title: 'Herkesten',
-            detail: 'Aynı ağdaki herkes sana sormadan dosya gönderebilir.',
+            title: tr('Herkesten', 'From everyone'),
+            detail: tr(
+              'Aynı ağdaki herkes sana sormadan dosya gönderebilir.',
+              'Anyone on the same network can send you files without asking.',
+            ),
             value: _app.acceptAll,
             onChanged: _app.setAcceptAll,
           ),
@@ -155,14 +164,17 @@ class _SettingsPageState extends State<SettingsPage> {
                   : (on) => _app.setAutoAccept(device, on),
             ),
           if (devices.isEmpty)
-            const _Note(
-              'Cihaz cihaz seçmek için diğer cihazda LFT\'yi aç; burada '
-              'görünür.',
+            _Note(
+              tr(
+                'Cihaz cihaz seçmek için diğer cihazda LFT\'yi aç; burada '
+                    'görünür.',
+                'To choose device by device, open LFT on the other one and it will show up here.',
+              ),
               key: ValueKey('yok'),
             ),
         ],
       ),
-      const _Heading('Alınan dosyalar'),
+      _Heading(tr('Alınan dosyalar', 'Received files')),
       SegmentedList(
         children: [
           Padding(
@@ -182,12 +194,12 @@ class _SettingsPageState extends State<SettingsPage> {
                           alignment: Alignment.centerLeft,
                         ),
                         onPressed: _app.openFolder,
-                        child: const Text('Aç'),
+                        child: Text(tr('Aç', 'Open')),
                       ),
                       if (Platform.isWindows)
                         TextButton(
                           onPressed: _app.chooseFolder,
-                          child: const Text('Klasörü değiştir'),
+                          child: Text(tr('Klasörü değiştir', 'Change folder')),
                         ),
                     ],
                   ),
@@ -196,25 +208,33 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           _Switch(
-            title: 'Klasörü her zaman sor',
-            detail:
-                'Nereye kaydedileceğini kabul ederken seçersin. Sormadan kabul '
-                'edilenler yine yukarıdaki klasöre gelir.',
+            title: tr('Klasörü her zaman sor', 'Always ask for the folder'),
+            detail: tr(
+              'Nereye kaydedileceğini kabul ederken seçersin. Sormadan kabul '
+                  'edilenler yine yukarıdaki klasöre gelir.',
+              'You choose where to save when you accept. Files accepted without asking still go to the folder above.',
+            ),
             value: _app.askFolder,
             onChanged: _app.setAskFolder,
           ),
         ],
       ),
-      const _Heading('Ortak pano'),
+      _Heading(tr('Ortak pano', 'Shared clipboard')),
       SegmentedList(
         children: [
           _Note(
             node.platform == 'windows'
-                ? 'Burada kopyaladığın metni seçtiğin cihazda yapıştırırsın. '
-                      'Telefondan "Panoyu gönder" dediğin de buraya gelir.'
-                : 'Bilgisayarda kopyaladığın metni burada yapıştırırsın. '
-                      'Buradakini yollamak için ana sayfadaki ya da '
-                      'bildirimdeki "Panoyu gönder"e dokun.',
+                ? tr(
+                    'Burada kopyaladığın metni seçtiğin cihazda yapıştırırsın. '
+                        'Telefondan "Panoyu gönder" dediğin de buraya gelir.',
+                    'Text you copy here can be pasted on the devices you choose. "Send clipboard" on the phone brings its text here.',
+                  )
+                : tr(
+                    'Bilgisayarda kopyaladığın metni burada yapıştırırsın. '
+                        'Buradakini yollamak için ana sayfadaki ya da '
+                        'bildirimdeki "Panoyu gönder"e dokun.',
+                    'Text you copy on the computer can be pasted here. To send yours, tap "Send clipboard" on the home page or in the notification.',
+                  ),
             key: const ValueKey('açıklama'),
           ),
           for (final device in devices)
@@ -225,66 +245,85 @@ class _SettingsPageState extends State<SettingsPage> {
               detail:
                   device.sharesClipboard &&
                       _app.clipboard.refused.contains(device.id)
-                  ? 'Orada henüz açılmadı'
+                  ? tr('Orada henüz açılmadı', 'Not turned on there yet')
                   : null,
               value: device.sharesClipboard,
               onChanged: (on) => _app.setSharesClipboard(device, on),
             ),
           if (devices.isEmpty)
-            const _Note(
-              'Şu an seçilecek cihaz yok. Diğer cihazda LFT\'yi aç.',
+            _Note(
+              tr(
+                'Şu an seçilecek cihaz yok. Diğer cihazda LFT\'yi aç.',
+                'No devices to choose right now. Open LFT on the other device.',
+              ),
               key: ValueKey('yok'),
             ),
         ],
       ),
-      const _Heading('Arka plan'),
+      _Heading(tr('Arka plan', 'Background')),
       SegmentedList(
         children: [
           _Switch(
-            title: 'Arka planda çalış',
+            title: tr('Arka planda çalış', 'Run in the background'),
             detail: Platform.isWindows
-                ? 'Pencereyi kapatınca LFT saatin yanında açık kalır.'
-                : 'LFT kapalıyken de dosya gelir. Sürekli bir bildirim '
-                      'görünür.',
+                ? tr(
+                    'Pencereyi kapatınca LFT saatin yanında açık kalır.',
+                    'LFT stays open next to the clock when you close the window.',
+                  )
+                : tr(
+                    'LFT kapalıyken de dosya gelir. Sürekli bir bildirim '
+                        'görünür.',
+                    'Files arrive even while LFT is closed. A permanent notification is shown.',
+                  ),
             value: _app.background,
             onChanged: _app.setBackground,
           ),
           if (Platform.isWindows)
             _Switch(
-              title: 'Bilgisayarla birlikte aç',
+              title: tr('Bilgisayarla birlikte aç', 'Start with the computer'),
               detail: _app.background
-                  ? 'Pencere açılmadan, saatin yanında başlar.'
-                  : 'Önce arka planda çalışmayı aç.',
+                  ? tr(
+                      'Pencere açılmadan, saatin yanında başlar.',
+                      'Starts next to the clock, without a window.',
+                    )
+                  : tr(
+                      'Önce arka planda çalışmayı aç.',
+                      'Turn on running in the background first.',
+                    ),
               value: _app.shell.autostart,
               onChanged: _app.background ? _app.setAutostart : null,
             ),
         ],
       ),
       if (Platform.isWindows) ...[
-        const _Heading('Dosya Gezgini'),
+        _Heading(tr('Dosya Gezgini', 'File Explorer')),
         SegmentedList(
           children: [
             _Switch(
-              title: 'Sağ tık menüsüne ekle',
-              detail:
-                  'Dosyaya sağ tıklayıp "LFT ile gönder" diyebilirsin. En '
-                  'çok gönderdiğin cihaz da ayrıca çıkar. Windows 11\'de '
-                  '"Diğer seçenekleri göster" altındadır.',
+              title: tr('Sağ tık menüsüne ekle', 'Add to the right-click menu'),
+              detail: tr(
+                'Dosyaya sağ tıklayıp "LFT ile gönder" diyebilirsin. En '
+                    'çok gönderdiğin cihaz da ayrıca çıkar. Windows 11\'de '
+                    '"Diğer seçenekleri göster" altındadır.',
+                'Right-click a file and choose "Send with LFT". Your most used device gets its own entry. On Windows 11 it is under "Show more options".',
+              ),
               value: _app.shell.menu,
               onChanged: _app.setShellMenu,
             ),
           ],
         ),
       ],
-      const _Heading('Güvenlik'),
+      _Heading(tr('Güvenlik', 'Security')),
       SegmentedList(
         children: [
           _Switch(
-            title: 'Dosyaları şifrele',
-            detail:
-                'Açık kalsın, hızı neredeyse hiç etkilemez. İki cihazda da '
-                'kapatırsan aynı ağdaki biri dosyaları görebilir ve '
-                'değiştirebilir.',
+            title: tr('Dosyaları şifrele', 'Encrypt files'),
+            detail: tr(
+              'Açık kalsın, hızı neredeyse hiç etkilemez. İki cihazda da '
+                  'kapatırsan aynı ağdaki biri dosyaları görebilir ve '
+                  'değiştirebilir.',
+              'Leave this on, it barely affects speed. If you turn it off on both devices, someone on the same network can see and change the files.',
+            ),
             value: node.encryptFiles,
             onChanged: _app.setEncryptFiles,
           ),

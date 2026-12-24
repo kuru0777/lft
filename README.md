@@ -10,8 +10,8 @@ LFT sends files, folders and text between Windows and Android devices on the sam
 There's no account and it works without internet: files go straight to the other device,
 never through a server.
 
-The app's interface is in Turkish only. Button names below are given in Turkish with the
-English meaning in brackets.
+The app is in English and Turkish. It follows your system: Turkish on a Turkish system,
+English everywhere else.
 
 ### Install
 
@@ -22,8 +22,8 @@ Download from [Releases](../../releases/latest).
 | Windows 10 and 11 | `LFT-Kurulum.exe` | Asks for administrator approval because it also adds the firewall rule. The installer isn't signed by a known publisher, so Windows may warn you: click **More info**, then **Run anyway** |
 | Android 7 and later (64-bit) | `LFT.apk` | You have to allow your browser or file manager to install unknown apps once |
 
-New versions install over the old one and keep your settings. 1.4 still talks to 1.2 and
-1.3, but you only get the faster transfer when both sides run 1.4.
+New versions install over the old one and keep your settings. LFT still talks to 1.2 and
+1.3, but you only get the faster transfer when both sides run 1.4 or later.
 
 ### Use
 
@@ -33,7 +33,7 @@ New versions install over the old one and keep your settings. 1.4 still talks to
 3. Tap the device you want to send to. The transfer starts once the other side accepts.
 
 Received files go to the `LFT` folder inside Downloads. To pick a folder every time, turn on
-**Ayarlar > Klasörü her zaman sor** (Settings > Always ask for the folder).
+**Settings > Always ask for the folder**.
 
 A three-page introduction appears on first launch. The question mark on the home page opens
 help, where you can watch it again.
@@ -43,20 +43,19 @@ help, where you can watch it again.
 The other device only needs a browser. With both on the same network, it scans the QR code
 or types the address.
 
-- To send, pick your files and press **Link ya da karekodla gönder** (Send with a link or
-  QR code).
-- To receive, pick nothing and press **Link ya da karekodla al** (Receive with a link or QR
-  code). The other person uses the **Dosya yükle** (Upload file) button on the page.
+- To send, pick your files and press **Send with a link or QR code**.
+- To receive, pick nothing and press **Receive with a link or QR code**. The other person uses
+  the **Upload file** button on the page.
 
 The upload button is on the sending page too. Browser uploads always ask you first, even if
 you accept files automatically. The link stays open until you close it.
 
 ### Sending from Claude Code
 
-Say Claude made you a spreadsheet and you want it on your other computer. Type `lft ig`,
-short for "LFT ile gönder" (send with LFT). Claude finds the file, hands it to LFT and tells
-you when it has arrived. It also tells you if the file was declined or the device is off.
-This needs LFT 1.4 on Windows.
+Say Claude made you a spreadsheet and you want it on your other computer. Type "send this
+with lft". Claude finds the file, hands it to LFT and tells you when it has arrived. It
+also tells you if the file was declined or the device is off. This needs LFT 1.4 or later on
+Windows.
 
 Type these once in Claude Code:
 
@@ -71,13 +70,13 @@ twice.
 
 Then, in any project:
 
-> bu exceli lft ig *(send this spreadsheet with LFT)*
+> send this spreadsheet with lft
 >
-> raporu telefonuma at *(send the report to my phone)*
+> lft the report to my phone
 
 If you don't name a device, it goes to the one you send to most. To skip the approval on the
-other side, enable this computer there under **Ayarlar > Sormadan kabul et** (Settings >
-Accept without asking).
+other side, enable this computer there under
+**Settings > Accept without asking**.
 
 ### The Windows Share window
 
@@ -94,10 +93,10 @@ removes the certificate. Needs Windows 10 2004 or later.
 
 Copy text on the computer and paste it on the phone, or the other way round.
 
-1. On one device, enable the other under **Ayarlar > Ortak pano** (Settings > Shared
-   clipboard). Answer **Aç** (Turn on) to the question that appears on the other side.
+1. On one device, enable the other under **Settings > Shared clipboard**. Press
+   **Turn on** when the question appears on the other side.
 2. Text you copy on the computer lands on the phone's clipboard by itself.
-3. To send what's on the phone, tap **Panoyu gönder** (Send clipboard). The button is on the
+3. To send what's on the phone, tap **Send clipboard**. The button is on the
    home page, and in the notification if LFT runs in the background. Android doesn't let
    background apps read the clipboard, so this tap is required.
 
@@ -108,19 +107,19 @@ to arrive while LFT is closed on the phone, turn on running in the background th
 
 After your first transfer, the devices you send to most appear directly in Android's Share
 menu (Android 10 and later). Long-pressing the LFT icon lists them too. On Windows, if you
-enabled the right-click menu, your most used device gets its own "LFT ile gönder: ..." entry.
+enabled the right-click menu, your most used device gets its own "Send with LFT: ..." entry.
 
 ### Settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Sormadan kabul et (Accept without asking) | Off | Per device or for everyone. The tick box on an incoming request is the same setting |
-| Klasörü her zaman sor (Always ask for the folder) | Off | You pick the folder when you accept. Files accepted without asking still go to the folder in settings |
-| Ortak pano (Shared clipboard) | Off | Per device, and has to be on at both ends |
-| Arka planda çalış (Run in the background) | Off | On Windows it stays next to the clock when you close the window. On Android it stays open with a permanent notification |
-| Bilgisayarla birlikte aç (Start with the computer) | Off | Windows only, when running in the background is on |
-| Sağ tık menüsüne ekle (Add to the right-click menu) | Off | Windows only. On Windows 11 it's under "Show more options" |
-| Dosyaları şifrele (Encrypt files) | On | Barely affects speed. Files go unencrypted only if you turn it off on both devices |
+| Accept without asking | Off | Per device or for everyone. The tick box on an incoming request is the same setting |
+| Always ask for the folder | Off | You pick the folder when you accept. Files accepted without asking still go to the folder in settings |
+| Shared clipboard | Off | Per device, and has to be on at both ends |
+| Run in the background | Off | On Windows it stays next to the clock when you close the window. On Android it stays open with a permanent notification |
+| Start with the computer | Off | Windows only, when running in the background is on |
+| Add to the right-click menu | Off | Windows only. On Windows 11 it's under "Show more options" |
+| Encrypt files | On | Barely affects speed. Files go unencrypted only if you turn it off on both devices |
 
 On Android, a transfer in progress continues after you leave the app, even if running in the
 background is off. Some phones close background apps anyway. In that case, set LFT to
@@ -131,9 +130,9 @@ unrestricted in the phone's battery settings. On Xiaomi, Redmi and POCO, also tu
 
 - Both have to be on the same Wi-Fi. Guest networks usually keep devices apart.
 - If you use a VPN, turn it off and try again.
-- If LFT shows a red warning on Windows, press **İzin ver** (Allow). The firewall rule only
+- If LFT shows a red warning on Windows, press **Allow**. The firewall rule only
   lets in devices on the same network.
-- Still nothing? Use **IP ile ekle** (Add by IP). The address is shown under the other
+- Still nothing? Use **Add by IP**. The address is shown under the other
   device's name on that device.
 
 ### Security
@@ -146,7 +145,7 @@ What you should know:
 
 - The first time LFT sees a device, it can't tell whether the name is genuine. Only accept
   without asking from devices you know.
-- Accepting from **Herkesten** (Everyone) lets anyone on the network write files to your
+- Turning on **From everyone** lets anyone on the network write files to your
   device.
 - With the shared clipboard on, every text you copy on the computer goes to that device. Use
   it only between your own devices.
@@ -198,6 +197,8 @@ Tests: `flutter test`
 Aynı ağdaki Windows ve Android cihazlar arasında dosya, klasör ve metin aktarır. Hesap
 açmazsın, internet gerekmez; dosyalar bir sunucudan geçmeden doğrudan karşı cihaza gider.
 
+Sistemin dili Türkçeyse LFT de Türkçedir, değilse İngilizce açılır.
+
 ### Kurulum
 
 [Releases](../../releases/latest) sayfasından indir.
@@ -207,8 +208,8 @@ açmazsın, internet gerekmez; dosyalar bir sunucudan geçmeden doğrudan karş�
 | Windows 10 ve 11 | `LFT-Kurulum.exe` | Güvenlik duvarı iznini de eklediği için yönetici onayı ister. İmzası olmadığından Windows uyarı gösterebilir: **Ek bilgi**, sonra **Yine de çalıştır** |
 | Android 7 ve sonrası (64 bit) | `LFT.apk` | İndirdiğin uygulamaya bir kereliğine "bilinmeyen uygulama yükleme" izni vermen gerekir |
 
-Yeni sürüm eskisinin üzerine kurulur, ayarların kalır. 1.4, 1.2 ve 1.3 ile de konuşur ama
-hızlı aktarım için iki tarafta da 1.4 olmalı.
+Yeni sürüm eskisinin üzerine kurulur, ayarların kalır. LFT, 1.2 ve 1.3 ile de konuşur ama
+hızlı aktarım için iki tarafta da 1.4 ya da yenisi olmalı.
 
 ### Kullanım
 
@@ -239,7 +240,7 @@ açık olsa bile her seferinde sana sorulur. Link, sen kapatana kadar açık kal
 
 Claude'a hazırlattığın Excel'i diğer bilgisayarda açacaksan `lft ig` yazman yeter ("LFT
 ile gönder"). Claude dosyayı bulur, LFT'ye verir, karşıya ulaşınca haber verir. Reddedilirse
-ya da cihaz kapalıysa onu da söyler. Bunun için Windows'ta LFT 1.4 kurulu olmalı.
+ya da cihaz kapalıysa onu da söyler. Bunun için Windows'ta LFT 1.4 ya da yenisi kurulu olmalı.
 
 Claude Code içinde bir kez şunları yaz:
 

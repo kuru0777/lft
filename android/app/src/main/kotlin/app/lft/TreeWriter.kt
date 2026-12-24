@@ -1,6 +1,6 @@
 package app.lft
 
-import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -22,7 +22,8 @@ import java.util.Locale
  * Klasör seçicisinde seçilen yere dosya yazar (android_place.dart). Orada dosya yolu yoktur; her
  * işi, klasörü sunan uygulama yapar. Bu çoğunlukla sistemin kendisidir.
  */
-class TreeWriter(private val resolver: ContentResolver, messenger: BinaryMessenger) {
+class TreeWriter(private val context: Context, messenger: BinaryMessenger) {
+    private val resolver = context.contentResolver
     private class Place(val tree: Uri) {
         /** Gelen klasörlerin buradaki karşılıkları. Boş ad, seçilen yerin kendisidir. */
         val folders = hashMapOf(
@@ -69,11 +70,13 @@ class TreeWriter(private val resolver: ContentResolver, messenger: BinaryMesseng
     }
 
     /** Aktarımı başarısız sayan Dart bunu iki tarafta da gösterir. */
-    private fun reason(e: Exception) = when {
-        e is SecurityException -> "Klasöre yazma izni kalmadı"
-        (e.cause as? ErrnoException)?.errno in listOf(OsConstants.ENOSPC, OsConstants.EDQUOT) -> "Yeterli yer yok"
-        else -> "Klasöre yazılamadı"
-    }
+    private fun reason(e: Exception) = context.getString(
+        when {
+            e is SecurityException -> R.string.folder_permission
+            (e.cause as? ErrnoException)?.errno in listOf(OsConstants.ENOSPC, OsConstants.EDQUOT) -> R.string.no_space
+            else -> R.string.folder_failed
+        }
+    )
 
     private fun <T> keep(all: HashMap<Int, T>, value: T): Int {
         all[++lastId] = value

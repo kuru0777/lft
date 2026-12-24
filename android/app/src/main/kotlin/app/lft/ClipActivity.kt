@@ -16,7 +16,7 @@ class ClipActivity : Activity() {
         if (!hasFocus || isFinishing) return
         val clip = (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
         if (clip?.description?.extras?.getBoolean(SECRET) == true) {
-            Toast.makeText(this, "Panodaki metin gizli, gönderilmedi", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.clipboard_private, Toast.LENGTH_SHORT).show()
         } else {
             Lft.engine(this)
             Lft.bridge?.send("sendClip", clip?.let(::textOf).orEmpty())

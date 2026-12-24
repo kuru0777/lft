@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/language.dart';
 import '../app_controller.dart';
 import '../core/models.dart';
 import 'format.dart';
@@ -70,14 +71,17 @@ class _IncomingLayerState extends State<IncomingLayer> {
     final theme = Theme.of(context);
     if (app.node.pendingOffer case final offer?) {
       final many = offer.files.length > 1;
+      final size = formatBytes(offer.totalBytes);
       return _Panel(
         key: ValueKey(offer.id),
         peer: offer.peer,
         title: offer.peer.name,
-        subtitle:
-            '${many ? '${offer.files.length} dosya' : 'Bir dosya'} göndermek '
-            'istiyor, ${formatBytes(offer.totalBytes)}'
-            '${offer.viaLink ? ', linkten' : ''}',
+        subtitle: tr(
+          '${many ? countFiles(offer.files.length) : 'Bir dosya'} '
+              'göndermek istiyor, $size${offer.viaLink ? ', linkten' : ''}',
+          'Wants to send ${many ? countFiles(offer.files.length) : 'a file'}'
+              ', $size${offer.viaLink ? ', from the link' : ''}',
+        ),
         content: SliverPadding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           sliver: SliverList.builder(
@@ -95,13 +99,20 @@ class _IncomingLayerState extends State<IncomingLayer> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
-                title: const Text('Bu cihazdan hep sormadan kabul et'),
+                title: Text(
+                  tr(
+                    'Bu cihazdan hep sormadan kabul et',
+                    'Always accept from this device',
+                  ),
+                ),
                 value: _always == offer,
                 onChanged: (on) => setState(() => _always = on! ? offer : null),
               ),
-        secondary: ('Reddet', () => app.node.decline(offer)),
+        secondary: (tr('Reddet', 'Decline'), () => app.node.decline(offer)),
         primary: (
-          app.askFolder ? 'Klasör seç' : 'Kabul et',
+          app.askFolder
+              ? tr('Klasör seç', 'Choose folder')
+              : tr('Kabul et', 'Accept'),
           () => app.acceptOffer(offer, always: _always == offer),
         ),
       );
@@ -114,8 +125,11 @@ class _IncomingLayerState extends State<IncomingLayer> {
         peer: text.from,
         title: text.from.name,
         subtitle: long
-            ? 'Metin gönderdi; başı görünüyor, hepsi kopyalanır'
-            : 'Metin gönderdi',
+            ? tr(
+                'Metin gönderdi; başı görünüyor, hepsi kopyalanır',
+                'Sent you text. You see the start, Copy takes all of it',
+              )
+            : tr('Metin gönderdi', 'Sent you text'),
         content: SliverPadding(
           padding: const EdgeInsets.all(18),
           sliver: SliverToBoxAdapter(
@@ -125,9 +139,9 @@ class _IncomingLayerState extends State<IncomingLayer> {
             ),
           ),
         ),
-        secondary: ('Kapat', () => app.dismissText(text)),
+        secondary: (tr('Kapat', 'Close'), () => app.dismissText(text)),
         primary: (
-          'Kopyala',
+          tr('Kopyala', 'Copy'),
           () async {
             await Clipboard.setData(ClipboardData(text: text.text));
             app.dismissText(text);
@@ -140,23 +154,32 @@ class _IncomingLayerState extends State<IncomingLayer> {
         key: ObjectKey(peer),
         peer: peer,
         title: peer.name,
-        subtitle: 'Ortak pano açmak istiyor',
+        subtitle: tr(
+          'Ortak pano açmak istiyor',
+          'Wants to share the clipboard',
+        ),
         content: SliverPadding(
           padding: const EdgeInsets.all(18),
           sliver: SliverToBoxAdapter(
             child: Text(
-              'Bir cihazda kopyaladığın metni diğerinde yapıştırırsın. '
-              'Telefondakini göndermek için "Panoyu gönder"e dokunman '
-              'gerekir. Ayarlardan kapatabilirsin.',
+              tr(
+                'Bir cihazda kopyaladığın metni diğerinde yapıştırırsın. '
+                    'Telefondakini göndermek için "Panoyu gönder"e dokunman '
+                    'gerekir. Ayarlardan kapatabilirsin.',
+                'Text you copy on one device can be pasted on the other. To send from the phone, tap "Send clipboard" there. You can turn this off in settings.',
+              ),
               style: theme.textTheme.bodyLarge,
             ),
           ),
         ),
         secondary: (
-          'Şimdi değil',
+          tr('Şimdi değil', 'Not now'),
           () => app.answerClipRequest(peer, accept: false),
         ),
-        primary: ('Aç', () => app.answerClipRequest(peer, accept: true)),
+        primary: (
+          tr('Aç', 'Turn on'),
+          () => app.answerClipRequest(peer, accept: true),
+        ),
       );
     }
     return null;

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'language.dart';
 import 'models.dart';
 import 'save_place.dart';
 import 'seal.dart';
@@ -32,7 +33,9 @@ Future<Uint8List> _lock(Seal? seal, Uint8List data, int index) async =>
 Future<Uint8List> _unlock(Seal? seal, Uint8List data, int index) async {
   if (seal == null) return data;
   return await seal.unlock(data, index) ??
-      (throw const LftException('Veri yolda bozuldu'));
+      (throw LftException(
+        tr('Veri yolda bozuldu', 'The data was damaged on the way'),
+      ));
 }
 
 /// Gönderen uç.
@@ -276,7 +279,7 @@ class PipeReceiver {
     }
     if (_sender != null) return; // Gerisini _receive toplar.
     seal?.dispose();
-    _done.completeError(const LftException('İptal edildi'));
+    _done.completeError(LftException(tr('İptal edildi', 'Cancelled')));
   }
 
   Future<void> _onConnection(Socket socket) async {
@@ -501,7 +504,7 @@ class _Writer {
 
   /// Yarım kalanı siler; bitmiş dosyalar durur.
   Future<void> abandon() async {
-    _error ??= const LftException('İptal edildi');
+    _error ??= LftException(tr('İptal edildi', 'Cancelled'));
     _growing?.close();
     while (_open > 0) {
       await _wait();

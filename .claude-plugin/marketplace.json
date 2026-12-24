@@ -1,11 +1,11 @@
 {
   "name": "lft",
-  "description": "LFT için Claude Code eklentisi",
+  "description": "Claude Code plugin for LFT",
   "owner": { "name": "LFT" },
   "plugins": [
     {
       "name": "lft",
-      "description": "Claude'un ürettiği dosyayı LFT ile diğer bilgisayara ya da telefona gönderir ve ulaşıp ulaşmadığını bildirir",
+      "description": "Sends a file Claude made to your other computer or phone with LFT and reports whether it arrived",
       "source": "./skills/lft-gonder",
       "skills": ["./"],
       "category": "productivity"

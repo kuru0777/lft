@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/language.dart';
 import '../app_controller.dart';
 import '../core/models.dart';
 import '../native.dart';
@@ -50,13 +51,13 @@ class TransferTile extends StatelessWidget {
           const SizedBox(width: 8),
           if (!t.isFinished)
             IconButton(
-              tooltip: 'İptal et',
+              tooltip: tr('İptal et', 'Cancel'),
               icon: const Icon(Icons.close_rounded),
               onPressed: () => app.node.cancel(t),
             )
           else if (t.savedPaths.isNotEmpty)
             IconButton(
-              tooltip: 'Klasörde göster',
+              tooltip: tr('Klasörde göster', 'Show in folder'),
               icon: const Icon(Icons.folder_open_rounded),
               onPressed: () => Native.reveal(t.savedPaths.last),
             ),
@@ -67,22 +68,22 @@ class TransferTile extends StatelessWidget {
 
   Widget _icon(ColorScheme scheme) {
     final neutral = (scheme.secondaryContainer, scheme.onSecondaryContainer);
-    final way = _sending ? 'Gönderilen' : 'Alınan';
+    final way = _sending ? tr('Gönderilen', 'Sent') : tr('Alınan', 'Received');
     return switch (transfer.status) {
       TransferStatus.failed => RoundIcon(
         Icons.priority_high_rounded,
         colors: scheme.failure,
-        label: '$way, tamamlanamadı',
+        label: tr('$way, tamamlanamadı', '$way, failed'),
       ),
       TransferStatus.declined => RoundIcon(
         Icons.block_rounded,
         colors: neutral,
-        label: '$way, reddedildi',
+        label: tr('$way, reddedildi', '$way, declined'),
       ),
       TransferStatus.cancelled => RoundIcon(
         Icons.close_rounded,
         colors: neutral,
-        label: '$way, iptal edildi',
+        label: tr('$way, iptal edildi', '$way, cancelled'),
       ),
       _ when _sending => RoundIcon(Icons.arrow_upward_rounded, label: way),
       _ => RoundIcon(
@@ -123,24 +124,28 @@ class TransferTile extends StatelessWidget {
 
   String _detail() {
     final t = transfer;
-    final who = _sending
-        ? '${t.peer.name} cihazına'
-        : '${t.peer.name} cihazından';
+    final name = t.peer.name;
     return switch (t.status) {
       TransferStatus.waiting =>
-        _sending ? '${t.peer.name} onayı bekleniyor' : 'Onayın bekleniyor',
+        _sending
+            ? tr('$name onayı bekleniyor', 'Waiting for $name to accept')
+            : tr('Onayın bekleniyor', 'Waiting for you to accept'),
       TransferStatus.active => [
-        '%${(t.progress * 100).floor()}',
-        if (t.speed > 0) '${formatBytes(t.speed)}/sn',
-        if (t.remaining case final left?) '${formatDuration(left)} kaldı',
+        formatPercent(t.progress),
+        if (t.speed > 0) '${formatBytes(t.speed)}/${tr('sn', 's')}',
+        if (t.remaining case final left?)
+          tr('${formatDuration(left)} kaldı', '${formatDuration(left)} left'),
       ].join(', '),
       TransferStatus.done =>
-        '$who ${_sending ? 'gönderildi' : 'alındı'}, '
+        '${_sending ? tr('$name cihazına gönderildi', 'Sent to $name') : tr('$name cihazından alındı', 'Received from $name')}, '
             '${formatBytes(t.totalBytes)}',
-      TransferStatus.failed => t.error ?? 'Aktarım tamamlanamadı',
-      TransferStatus.cancelled => t.error ?? 'İptal edildi',
+      TransferStatus.failed =>
+        t.error ?? tr('Aktarım tamamlanamadı', 'Transfer failed'),
+      TransferStatus.cancelled => t.error ?? tr('İptal edildi', 'Cancelled'),
       TransferStatus.declined =>
-        _sending ? '${t.peer.name} kabul etmedi' : 'Kabul etmedin',
+        _sending
+            ? tr('$name kabul etmedi', '$name declined')
+            : tr('Kabul etmedin', 'You declined'),
     };
   }
 }

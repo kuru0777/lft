@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'language.dart';
 import 'inbox.dart';
 import 'link_page.dart';
 import 'models.dart';
@@ -210,7 +211,9 @@ class LinkShare {
       _describe(response, file);
       Stream<List<int>> body() async* {
         for (var more = some; more; more = await chunks.moveNext()) {
-          if (transfer.isFinished) throw const LftException('İptal edildi');
+          if (transfer.isFinished) {
+            throw LftException(tr('İptal edildi', 'Cancelled'));
+          }
           log.progress(transfer, chunks.current.length);
           yield chunks.current;
         }
@@ -233,8 +236,11 @@ class LinkShare {
     }
   }
 
-  void _fail(Transfer transfer) =>
-      log.finish(transfer, TransferStatus.failed, 'İndirme yarıda kesildi');
+  void _fail(Transfer transfer) => log.finish(
+    transfer,
+    TransferStatus.failed,
+    tr('İndirme yarıda kesildi', 'The download was interrupted'),
+  );
 
   Future<void> _offer(HttpRequest request) async {
     if (await readJson(request) case {
@@ -260,7 +266,11 @@ class LinkShare {
     if (await readJson(request) case {
       'id': final String id,
     } when transfer != null && transfer.viaLink && transfer.id == id) {
-      log.finish(transfer, TransferStatus.cancelled, 'Karşı taraf iptal etti');
+      log.finish(
+        transfer,
+        TransferStatus.cancelled,
+        tr('Karşı taraf iptal etti', 'Cancelled by the other side'),
+      );
     }
     await request.reply(200);
   }
@@ -271,10 +281,16 @@ class LinkShare {
     final (name, platform) = switch (agent) {
       _ when agent.contains('iPhone') => ('iPhone', 'ios'),
       _ when agent.contains('iPad') => ('iPad', 'ios'),
-      _ when agent.contains('Android') => ('Android telefon', 'android'),
-      _ when agent.contains('Windows') => ('Windows bilgisayar', 'windows'),
+      _ when agent.contains('Android') => (
+        tr('Android telefon', 'Android phone'),
+        'android',
+      ),
+      _ when agent.contains('Windows') => (
+        tr('Windows bilgisayar', 'Windows computer'),
+        'windows',
+      ),
       _ when agent.contains('Macintosh') => ('Mac', 'macos'),
-      _ => ('Tarayıcı', 'web'),
+      _ => (tr('Tarayıcı', 'Browser'), 'web'),
     };
     final address = request.remoteAddress;
     return Peer(

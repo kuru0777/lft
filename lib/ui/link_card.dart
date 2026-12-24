@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr/qr.dart';
 
+import '../core/language.dart';
 import '../app_controller.dart';
 import 'theme.dart';
 
@@ -24,10 +25,13 @@ class LinkCard extends StatelessWidget {
       children: [
         Text(
           receiving
-              ? 'Dosya almaya hazır'
+              ? tr('Dosya almaya hazır', 'Ready to receive files')
               : files == 0
-              ? 'Metin linkte hazır'
-              : '$files dosya linkte hazır',
+              ? tr('Metin linkte hazır', 'Text is ready at the link')
+              : tr(
+                  '$files dosya linkte hazır',
+                  '${countFiles(files)} ready at the link',
+                ),
           style: theme.textTheme.headlineSmall?.copyWith(
             color: scheme.linkTitle,
           ),
@@ -35,12 +39,15 @@ class LinkCard extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           url == null
-              ? 'Ağ bağlantısı yok.'
-              : 'Diğer cihaz aynı Wi-Fi\'dayken kodu okutsun ya da adresi '
-                    'tarayıcıya yazsın. '
-                    '${receiving ? 'Gönderdikleri' : 'Oradan sana '
-                              'yüklenenler'} önce sana sorulur. Link '
-                    'şifresizdir.',
+              ? tr('Ağ bağlantısı yok.', 'No network connection.')
+              : tr(
+                  'Diğer cihaz aynı Wi-Fi\'dayken kodu okutsun ya da adresi '
+                      'tarayıcıya yazsın. '
+                      '${receiving ? 'Gönderdikleri' : 'Oradan sana '
+                                'yüklenenler'} önce sana sorulur. Link '
+                      'şifresizdir.',
+                  'On the same Wi-Fi, scan the code with the other device or type the address into its browser. You are asked before anything it ${receiving ? 'sends' : 'uploads'} is saved. The link is not encrypted.',
+                ),
           style: theme.textTheme.bodyLarge?.copyWith(color: scheme.linkText),
         ),
         if (url != null) ...[
@@ -70,14 +77,14 @@ class LinkCard extends StatelessWidget {
                 ),
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: url));
-                  app.onMessage?.call('Link kopyalandı');
+                  app.onMessage?.call(tr('Link kopyalandı', 'Link copied'));
                 },
-                child: const Text('Kopyala'),
+                child: Text(tr('Kopyala', 'Copy')),
               ),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: scheme.linkTitle),
               onPressed: app.node.closeLink,
-              child: const Text('Linki kapat'),
+              child: Text(tr('Linki kapat', 'Close link')),
             ),
           ],
         ),
@@ -135,7 +142,7 @@ class _CodeState extends State<_Code> {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Karekod',
+    label: tr('Karekod', 'QR code'),
     image: true,
     child: RepaintBoundary(
       child: Container(

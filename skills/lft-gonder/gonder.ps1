@@ -110,8 +110,8 @@ $matching = @(switch -Regex ($To) {
         if ($favorite) { $favorite } else { $devices }
         break
     }
-    '^(pc|bilgisayar)$' { $devices | Where-Object platform -eq 'windows'; break }
-    '^(telefon|tel)$' { $devices | Where-Object platform -eq 'android'; break }
+    '^(pc|bilgisayar|computer)$' { $devices | Where-Object platform -eq 'windows'; break }
+    '^(telefon|tel|phone)$' { $devices | Where-Object platform -eq 'android'; break }
     default { $devices | Where-Object { $_.name.IndexOf($To, [StringComparison]::CurrentCultureIgnoreCase) -ge 0 } }
 })
 if ($matching.Count -eq 0) {

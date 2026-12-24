@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'language.dart';
 import 'names.dart';
 
 /// Kullanıcıya olduğu gibi gösterilebilen hata.
@@ -7,7 +8,10 @@ class LftException implements Exception {
   const LftException(this.message);
 
   LftException.tooOld(Peer peer)
-    : message = '${peer.name} cihazındaki LFT eski. Orada da yeni sürümü kur.';
+    : message = tr(
+        '${peer.name} cihazındaki LFT eski. Orada da yeni sürümü kur.',
+        'LFT on ${peer.name} is too old. Install the new version there too.',
+      );
 
   final String message;
 
@@ -118,8 +122,10 @@ class LocalFile {
   }
 
   /// [read] sırasında çıkan hatanın kullanıcıya söylenecek hali.
-  static String describe(FileSystemException error) =>
-      'Dosya okunamadı: ${_baseName(error.path ?? '')}';
+  static String describe(FileSystemException error) => tr(
+    'Dosya okunamadı: ${_baseName(error.path ?? '')}',
+    'Could not read the file: ${_baseName(error.path ?? '')}',
+  );
 
   /// Yolları dosya listesine çevirir, klasörleri içindekilerle birlikte açar.
   static Future<List<LocalFile>> expand(Iterable<String> paths) async {

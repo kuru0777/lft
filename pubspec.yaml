@@ -1,7 +1,7 @@
 name: lft
-description: "Aynı ağdaki cihazlar arasında sunucusuz dosya ve metin aktarımı."
+description: "Serverless file and text transfer between devices on the same network."
 publish_to: 'none'
-version: 1.4.0+7
+version: 1.5.0+8
 
 environment:
   sdk: ^3.12.2
@@ -12,6 +12,8 @@ dependencies:
   ffi: ^2.2.0
   file_picker: ^13.6.3
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   meta: ^1.18.0
   path_provider: ^2.1.6

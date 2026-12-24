@@ -3,8 +3,10 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_controller.dart';
+import 'core/language.dart';
 import 'ui/home_page.dart';
 import 'ui/incoming.dart';
 import 'ui/theme.dart';
@@ -14,10 +16,16 @@ Future<void> main(List<String> arguments) async {
   // Gezinme çubuğunun arkası da arayüzün olsun; Android 14 ve öncesi bunu
   // istemeden yapmaz.
   unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  _followSystemLanguage();
   final app = await AppController.create();
   runApp(LftApp(app: app));
   await app.start(arguments);
 }
+
+void _followSystemLanguage() => isTurkish = prefersTurkish([
+  for (final locale in WidgetsBinding.instance.platformDispatcher.locales)
+    locale.languageCode,
+]);
 
 class LftApp extends StatefulWidget {
   const LftApp({super.key, required this.app});
@@ -61,6 +69,12 @@ class _LftAppState extends State<LftApp> with WidgetsBindingObserver {
   void _onState(AppLifecycleState? state) => _app.foreground =
       state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
 
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    setState(_followSystemLanguage);
+    _app.languageChanged();
+  }
+
   /// Yanıt bekleyen bir pencere varken geri tuşu arkadaki sayfayı kapatmasın.
   @override
   Future<bool> didPopRoute() async => IncomingLayer.isOpen(_app);
@@ -77,6 +91,9 @@ class _LftAppState extends State<LftApp> with WidgetsBindingObserver {
     title: 'LFT',
     debugShowCheckedModeBanner: false,
     navigatorKey: _navigator,
+    locale: Locale(isTurkish ? 'tr' : 'en'),
+    supportedLocales: const [Locale('en'), Locale('tr')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: lftTheme(Brightness.light),
     darkTheme: lftTheme(Brightness.dark),
     builder: (context, page) => AnnotatedRegion<SystemUiOverlayStyle>(

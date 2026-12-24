@@ -39,9 +39,9 @@ object Notices {
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager(context).createNotificationChannels(
                 listOf(
-                    NotificationChannel(QUIET, "Arka plan ve aktarım", NotificationManager.IMPORTANCE_LOW)
+                    NotificationChannel(QUIET, context.getString(R.string.channel_background), NotificationManager.IMPORTANCE_LOW)
                         .apply { setShowBadge(false) },
-                    NotificationChannel(LOUD, "Gelenler", NotificationManager.IMPORTANCE_HIGH),
+                    NotificationChannel(LOUD, context.getString(R.string.channel_incoming), NotificationManager.IMPORTANCE_HIGH),
                 )
             )
             Notification.Builder(context, channel)
@@ -58,7 +58,7 @@ object Notices {
     fun service(context: Context): Notification {
         val work = Lft.work
         val builder = builder(context, QUIET)
-            .setContentTitle(work?.title ?: "LFT dosya almaya hazır")
+            .setContentTitle(work?.title ?: context.getString(R.string.ready))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
         if (work != null && work.progress >= 0) {
@@ -77,8 +77,8 @@ object Notices {
             .setAutoCancel(true)
         if (offer != null) {
             builder
-                .addAction(answer(context, "Reddet", offer, false))
-                .addAction(if (choose) chooseFolder(context, offer) else answer(context, "Kabul et", offer, true))
+                .addAction(answer(context, context.getString(R.string.decline), offer, false))
+                .addAction(if (choose) chooseFolder(context, offer) else answer(context, context.getString(R.string.accept), offer, true))
         }
         show(context, if (offer != null) OFFER else EVENT, builder.build())
     }
@@ -90,7 +90,7 @@ object Notices {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        return Notification.Action.Builder(null, "Panoyu gönder", pending).build()
+        return Notification.Action.Builder(null, context.getString(R.string.send_clipboard), pending).build()
     }
 
     private fun chooseFolder(context: Context, offer: String): Notification.Action {
@@ -102,7 +102,7 @@ object Notices {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return Notification.Action.Builder(null, "Klasör seç", pending).build()
+        return Notification.Action.Builder(null, context.getString(R.string.choose_folder), pending).build()
     }
 
     private fun answer(context: Context, label: String, offer: String, accepted: Boolean): Notification.Action {

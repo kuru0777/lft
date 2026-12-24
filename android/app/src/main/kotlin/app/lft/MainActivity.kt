@@ -163,7 +163,7 @@ class MainActivity : FlutterActivity() {
                     "com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"
                 )
             )
-            Toast.makeText(this, "Listeden LFT'yi aç", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.autostart_hint, Toast.LENGTH_LONG).show()
         } catch (_: Exception) {
             // Başka marka bir telefon.
         }

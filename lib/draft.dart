@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'core/language.dart';
 import 'core/models.dart';
 
 /// Gönderilmek üzere seçilenler. Dosya ya da metin; ikisi birden olmaz.
@@ -73,10 +74,15 @@ class Draft {
     String? problem;
     try {
       added = await source();
-      if (added.isEmpty) problem = 'Gönderilecek dosya bulunamadı.';
+      if (added.isEmpty) {
+        problem = tr('Gönderilecek dosya bulunamadı.', 'No files to send.');
+      }
     } on Object catch (error) {
       debugPrint('Dosya eklenemedi: $error');
-      problem = 'Dosyalar eklenemedi. Erişim iznini kontrol et.';
+      problem = tr(
+        'Dosyalar eklenemedi. Erişim iznini kontrol et.',
+        'Could not add the files. Check that you have access to them.',
+      );
     }
     if (round != _round) return;
     if (added.isNotEmpty) _text = null;

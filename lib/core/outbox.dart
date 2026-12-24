@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'language.dart';
 import 'models.dart';
 import 'pipe.dart';
 import 'seal.dart';
@@ -45,10 +46,17 @@ class Outbox {
 
   Future<void> sendText(Peer peer, String text) async {
     if (utf8.encode(text).length > maxTextBytes) {
-      throw const LftException('Metin çok uzun. Dosya olarak gönder.');
+      throw LftException(
+        tr(
+          'Metin çok uzun. Dosya olarak gönder.',
+          'The text is too long. Send it as a file.',
+        ),
+      );
     }
     final status = await _ask(peer, '/offer', {'id': randomId(), 'text': text});
-    if (status != 200) throw const LftException('Metin gönderilemedi');
+    if (status != 200) {
+      throw LftException(tr('Metin gönderilemedi', 'Could not send the text'));
+    }
   }
 
   /// Karşı taraf bu cihazla ortak panoyu açmadıysa false.
@@ -61,7 +69,9 @@ class Outbox {
       200 => true,
       403 => false,
       404 => throw LftException.tooOld(peer),
-      _ => throw const LftException('Pano gönderilemedi'),
+      _ => throw LftException(
+        tr('Pano gönderilemedi', 'Could not send the clipboard'),
+      ),
     };
   }
 
@@ -143,11 +153,21 @@ class Outbox {
         return log.finish(transfer, TransferStatus.declined);
       }
       if (status == 409) {
-        throw const LftException('Karşı cihaz şu an başka bir dosya alıyor');
+        throw LftException(
+          tr(
+            'Karşı cihaz şu an başka bir dosya alıyor',
+            'The other device is busy with another transfer',
+          ),
+        );
       }
       final token = body is Map ? body['token'] : null;
       if (status != 200 || token is! String) {
-        throw const LftException('Karşı cihaz isteği işleyemedi');
+        throw LftException(
+          tr(
+            'Karşı cihaz isteği işleyemedi',
+            'The other device could not handle the request',
+          ),
+        );
       }
 
       accepted = true;
@@ -170,7 +190,9 @@ class Outbox {
     } on Object catch (error) {
       await log.failUnlessTold(
         transfer,
-        accepted ? 'Bağlantı koptu' : client.describe(error),
+        accepted
+            ? tr('Bağlantı koptu', 'Connection lost')
+            : client.describe(error),
       );
     }
   }
@@ -241,7 +263,10 @@ class Outbox {
     if (response.statusCode == 200) return;
     throw LftException(switch (body) {
       {'error': final String message} => message,
-      _ => 'Karşı cihaz dosyayı kaydedemedi',
+      _ => tr(
+        'Karşı cihaz dosyayı kaydedemedi',
+        'The other device could not save the file',
+      ),
     });
   }
 }

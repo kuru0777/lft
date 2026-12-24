@@ -14,6 +14,7 @@
     <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
   </Properties>
   <Resources>
+    <Resource Language="en-US" />
     <Resource Language="tr-TR" />
   </Resources>
   <Dependencies>
@@ -25,11 +26,11 @@
   </Capabilities>
   <Applications>
     <Application Id="LFT" Executable="lft_share.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
-      <uap:VisualElements AppListEntry="none" DisplayName="LFT" Description="LFT ile gönder"
+      <uap:VisualElements AppListEntry="none" DisplayName="LFT" Description="Send with LFT"
         BackgroundColor="transparent" Square150x150Logo="share\Logo150.png" Square44x44Logo="share\Logo44.png" />
       <Extensions>
         <uap:Extension Category="windows.shareTarget">
-          <uap:ShareTarget Description="Yakındaki cihaza gönder">
+          <uap:ShareTarget Description="Send to a nearby device">
             <uap:SupportedFileTypes>
               <uap:SupportsAnyFileType />
             </uap:SupportedFileTypes>

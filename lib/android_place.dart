@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'core/language.dart';
 import 'core/save_place.dart';
 
 /// Android'in klasör seçicisinde seçilen yer. Uygulama oraya dosya yolu ile
@@ -18,7 +19,9 @@ final class AndroidPlace implements SavePlace {
     try {
       return await _channel.invokeMethod<T>(method, arguments) as T;
     } on PlatformException catch (error) {
-      throw FileSystemException(error.message ?? 'Yazılamadı');
+      throw FileSystemException(
+        error.message ?? tr('Yazılamadı', 'Could not write'),
+      );
     }
   }
 

@@ -1,4 +1,7 @@
-String formatBytes(num bytes) {
+import 'language.dart';
+
+/// [turkish] verilmezse uygulamanın dilinde.
+String formatBytes(num bytes, {bool? turkish}) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   var value = bytes.toDouble();
   var unit = 0;
@@ -7,5 +10,7 @@ String formatBytes(num bytes) {
     unit++;
   }
   final digits = unit == 0 || value >= 100 ? 0 : 1;
-  return '${value.toStringAsFixed(digits).replaceAll('.', ',')} ${units[unit]}';
+  final number = value.toStringAsFixed(digits);
+  return '${turkish ?? isTurkish ? number.replaceAll('.', ',') : number} '
+      '${units[unit]}';
 }

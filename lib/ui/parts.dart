@@ -2,14 +2,15 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../core/language.dart';
 import '../core/models.dart';
 import 'format.dart';
 import 'theme.dart';
 
 /// Fareyle tıklanır, parmakla dokunulur.
-final String tapToSend = Platform.isAndroid
-    ? 'Göndermek için dokun'
-    : 'Göndermek için tıkla';
+String get tapToSend => Platform.isAndroid
+    ? tr('Göndermek için dokun', 'Tap to send')
+    : tr('Göndermek için tıkla', 'Click to send');
 
 /// Eklenen satırı açarak, çıkarılanı kapatarak gösteren sütun. Satırlar
 /// [Widget.key] ile tanınır; anahtarı olmayan, sırasıyla tanınır.
@@ -352,7 +353,7 @@ class FileRow extends StatelessWidget {
             ),
             if (onRemove case final onRemove?)
               IconButton(
-                tooltip: 'Listeden çıkar',
+                tooltip: tr('Listeden çıkar', 'Remove from the list'),
                 iconSize: 18,
                 color: muted,
                 icon: const Icon(Icons.close_rounded),

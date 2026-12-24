@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_background">Arka plan ve aktarım</string>
+    <string name="channel_incoming">Gelenler</string>
+    <string name="ready">LFT dosya almaya hazır</string>
+    <string name="accept">Kabul et</string>
+    <string name="decline">Reddet</string>
+    <string name="send_clipboard">Panoyu gönder</string>
+    <string name="choose_folder">Klasör seç</string>
+    <string name="clipboard_private">Panodaki metin gizli, gönderilmedi</string>
+    <string name="autostart_hint">Listeden LFT\'yi aç</string>
+    <string name="folder_permission">Klasöre yazma izni kalmadı</string>
+    <string name="no_space">Yeterli yer yok</string>
+    <string name="folder_failed">Klasöre yazılamadı</string>
+</resources>

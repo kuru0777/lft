@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../core/language.dart';
 import '../core/models.dart';
 import '../core/names.dart';
 
 export '../core/bytes.dart';
 
 String formatDuration(Duration duration) {
-  if (duration.inSeconds < 60) return '${duration.inSeconds} sn';
-  if (duration.inMinutes < 60) {
-    return '${duration.inMinutes} dk ${duration.inSeconds % 60} sn';
+  if (duration.inSeconds < 60) {
+    return tr('${duration.inSeconds} sn', '${duration.inSeconds} s');
   }
-  return '${duration.inHours} sa ${duration.inMinutes % 60} dk';
+  if (duration.inMinutes < 60) {
+    return tr(
+      '${duration.inMinutes} dk ${duration.inSeconds % 60} sn',
+      '${duration.inMinutes} min ${duration.inSeconds % 60} s',
+    );
+  }
+  return tr(
+    '${duration.inHours} sa ${duration.inMinutes % 60} dk',
+    '${duration.inHours} h ${duration.inMinutes % 60} min',
+  );
 }
 
 /// Dosyaların kısaca neler olduğu. Uzun ad kısalınca sayı kaybolmasın diye
@@ -22,8 +31,11 @@ String describeFiles(List<FileMeta> files) {
   final wholeFolder =
       slash > 0 &&
       files.every((f) => f.name.startsWith(first.substring(0, slash + 1)));
-  return '${files.length} dosya: '
-      '${wholeFolder ? '${first.substring(0, slash)} klasörü' : shortName(first)}';
+  final folder = wholeFolder ? first.substring(0, slash) : '';
+  final what = wholeFolder
+      ? tr('$folder klasörü', '$folder folder')
+      : shortName(first);
+  return '${countFiles(files.length)}: $what';
 }
 
 IconData fileIcon(String name) {

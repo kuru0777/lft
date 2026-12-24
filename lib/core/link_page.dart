@@ -2,8 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'bytes.dart';
+import 'language.dart';
 import 'models.dart';
 import 'wire.dart';
+
+/// Sayfa bu cihazın değil, onu açan tarayıcının dilindedir.
+bool _isTurkish(HttpRequest request) {
+  final languages = request.headers.value(HttpHeaders.acceptLanguageHeader);
+  return languages == null ? isTurkish : prefersTurkish(languages.split(','));
+}
 
 /// Linki açan tarayıcının gördüğü sayfa: indirilecekler, metin ve yükleme.
 void writeSharePage(
@@ -14,11 +21,13 @@ void writeSharePage(
   required String? text,
 }) {
   const escape = HtmlEscape();
+  final turkish = _isTurkish(request);
+  String tr(String inTurkish, String english) => turkish ? inTurkish : english;
   final content = StringBuffer();
   if (text != null) {
     content.write(
       '<textarea id="t" readonly rows="${_rows(text)}">\n${escape.convert(text)}'
-      '</textarea><button id="c" class="b">Kopyala</button>',
+      '</textarea><button id="c" class="b">${tr('Kopyala', 'Copy')}</button>',
     );
   }
   if (files.isNotEmpty) {
@@ -27,7 +36,7 @@ void writeSharePage(
       content.write(
         '<a href="/$code/$index"><i>$_arrow</i>'
         '<span>${escape.convert(file.name)}</span>'
-        '<small>${formatBytes(file.size)}</small></a>',
+        '<small>${formatBytes(file.size, turkish: turkish)}</small></a>',
       );
     }
     content.write('</nav>');
@@ -35,8 +44,8 @@ void writeSharePage(
   final receivesOnly = files.isEmpty && text == null;
   if (!receivesOnly) {
     content.write(
-      '<h2>Sen de gönder</h2>'
-      '<p>Seçtiklerin ${escape.convert(deviceName)} cihazına gider.</p>',
+      '<h2>${tr('Sen de gönder', 'Send something back')}</h2>'
+      '<p>${escape.convert(tr('Seçtiklerin $deviceName cihazına gider.', 'What you choose goes to $deviceName.'))}</p>',
     );
   }
   content.write(
@@ -44,20 +53,28 @@ void writeSharePage(
     '<section id="w" hidden><i id="i" hidden>$_tick</i>'
     '<div><p id="s" role="status"></p>'
     '<progress id="p" max="1" hidden></progress></div></section>'
-    '<button id="u" class="b">Dosya yükle</button>'
-    '<button id="x" class="b q" hidden>Vazgeç</button>',
+    '<button id="u" class="b">${tr('Dosya yükle', 'Upload file')}</button>'
+    '<button id="x" class="b q" hidden>${tr('Vazgeç', 'Cancel')}</button>',
   );
   _write(
     request,
     title: deviceName,
     note: text != null
-        ? 'Sana bir metin gönderdi.'
+        ? tr('Sana bir metin gönderdi.', 'Sent you some text.')
         : files.isNotEmpty
-        ? 'İndirmek için dosyaya dokun.'
-        : 'Bu cihaza dosya gönderebilirsin. Gönderdiklerini almadan önce '
-              'orada onay istenir.',
+        ? tr('İndirmek için dosyaya dokun.', 'Tap a file to download it.')
+        : tr(
+            'Bu cihaza dosya gönderebilirsin. Gönderdiklerini almadan önce '
+                'orada onay istenir.',
+            'You can send files to this device. It asks its owner before '
+                'accepting them.',
+          ),
     content: '$content',
-    script: [if (text != null) _copyScript, _uploadScript].join(),
+    script: [
+      'var T=${jsonEncode(_scriptTexts(turkish: turkish))};',
+      if (text != null) _copyScript,
+      _uploadScript,
+    ].join(),
   );
 }
 
@@ -70,14 +87,18 @@ int _rows(String text) => text
 /// Adres yanlış yazılmış ya da link yenilenmiş. Kodu bilmeyen de görebildiği
 /// için cihazın adı bile geçmez.
 Future<void> writeNotFoundPage(HttpRequest request) {
+  final turkish = _isTurkish(request);
   request.response.statusCode = HttpStatus.notFound;
   _write(
     request,
-    title: 'Link bulunamadı',
-    note:
-        'Adresi doğru yazdığından emin ol. Link kapatılıp yeniden açıldıysa '
-        'adresi de değişmiştir; gönderen cihazdaki yeni adresi ya da QR '
-        'kodunu kullan.',
+    title: turkish ? 'Link bulunamadı' : 'Link not found',
+    note: turkish
+        ? 'Adresi doğru yazdığından emin ol. Link kapatılıp yeniden açıldıysa '
+              'adresi de değişmiştir; gönderen cihazdaki yeni adresi ya da QR '
+              'kodunu kullan.'
+        : 'Check that you typed the address correctly. If the link was closed '
+              'and opened again, its address has changed. Use the new address '
+              'or QR code on the sending device.',
     content: '',
   );
   return request.response.close();
@@ -85,15 +106,21 @@ Future<void> writeNotFoundPage(HttpRequest request) {
 
 /// Dosya artık okunamıyorsa tarayıcı boş bir hata yerine nedenini göstersin.
 Future<void> writeUnreadablePage(HttpRequest request, LocalFile file) {
+  final turkish = _isTurkish(request);
   request.response.statusCode = HttpStatus.internalServerError;
   _write(
     request,
-    title: 'Dosya okunamadı',
-    note:
-        '${file.name} gönderen cihazda taşınmış, silinmiş ya da başka bir '
-        'program tarafından kilitlenmiş olabilir. Dosyayı yeniden seçip yeni '
-        'bir link açması gerekiyor.',
-    content: '<a class="b" href="/${request.uri.pathSegments.first}">Geri</a>',
+    title: turkish ? 'Dosya okunamadı' : 'Could not read the file',
+    note: turkish
+        ? '${file.name} gönderen cihazda taşınmış, silinmiş ya da başka bir '
+              'program tarafından kilitlenmiş olabilir. Dosyayı yeniden seçip '
+              'yeni bir link açması gerekiyor.'
+        : '${file.name} may have been moved, deleted or locked by another '
+              'program on the sending device. The sender has to choose the '
+              'file again and open a new link.',
+    content:
+        '<a class="b" href="/${request.uri.pathSegments.first}">'
+        '${turkish ? 'Geri' : 'Back'}</a>',
   );
   return request.response.close();
 }
@@ -122,7 +149,7 @@ void _write(
     utf8.encode(_mark.replaceFirst('<svg', '<svg xmlns="$_svg"')),
   );
   response.write('''
-<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<!doctype html><html lang="${_isTurkish(request) ? 'tr' : 'en'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#eeecfb" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#1e1f29" media="(prefers-color-scheme:dark)">
@@ -190,12 +217,45 @@ progress::-moz-progress-bar{background:var(--bar);border-radius:4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 ''';
 
+/// Betiklerin `T` adıyla kullandığı yazılar. # yerine sayı gelir.
+Map<String, String> _scriptTexts({required bool turkish}) => turkish
+    ? const {
+        'copied': 'Kopyalandı',
+        'copyByHand': 'Seçildi, elle kopyala',
+        'cancelled': 'Vazgeçtin.',
+        'waiting': 'Karşı tarafın kabul etmesi bekleniyor.',
+        'declined': 'Karşı taraf kabul etmedi.',
+        'busy':
+            'Karşı cihaz şu an başka bir dosya alıyor. Biraz sonra yeniden '
+            'dene.',
+        'closed': 'Gönderilemedi. Link kapatılmış olabilir.',
+        'sent': 'Dosya gönderildi.',
+        'sentMany': '# dosya gönderildi.',
+        'progress': 'Yükleniyor, %#',
+        'interrupted': 'Yükleme yarıda kesildi.',
+      }
+    : const {
+        'copied': 'Copied',
+        'copyByHand': 'Selected, copy it yourself',
+        'cancelled': 'You cancelled.',
+        'waiting': 'Waiting for the other side to accept.',
+        'declined': 'The other side declined.',
+        'busy':
+            'The other device is busy with another transfer. Try again in a '
+            'moment.',
+        'closed': 'Could not send. The link may have been closed.',
+        'sent': 'File sent.',
+        'sentMany': '# files sent.',
+        'progress': 'Uploading, #%',
+        'interrupted': 'The upload was interrupted.',
+      };
+
 const _copyScript = '''
 
 (function(){
 var b=document.getElementById('c'),t=document.getElementById('t');
 b.onclick=function(){t.focus();t.select();t.setSelectionRange(0,t.value.length);
-b.textContent=document.execCommand('copy')?'Kopyalandı':'Seçildi, elle kopyala'};
+b.textContent=document.execCommand('copy')?T.copied:T.copyByHand};
 })();''';
 
 /// Aktarım LFT'nin kendi adımlarıyla yürür: liste gider, onay beklenir, dosyalar
@@ -219,7 +279,7 @@ r.onerror=function(){done(0,{})};
 r.send(body)}
 function cancel(){navigator.sendBeacon(base+'/cancel',JSON.stringify({id:id}))}
 up.onclick=function(){pick.click()};
-stop.onclick=function(){var r=live;cancel();end('Vazgeçtin.');if(r)r.abort()};
+stop.onclick=function(){var r=live;cancel();end(T.cancelled);if(r)r.abort()};
 addEventListener('pagehide',function(){if(id)cancel()});
 addEventListener('beforeunload',function(e){if(id)e.preventDefault()});
 pick.onchange=function(){
@@ -228,22 +288,22 @@ pick.value='';
 if(!files.length)return;
 files.forEach(function(f){all+=f.size});
 id=mine;up.hidden=done.hidden=true;stop.hidden=false;
-show('Karşı tarafın kabul etmesi bekleniyor.');
+show(T.waiting);
 call('POST','/offer',null,JSON.stringify({id:mine,files:files.map(function(f,i){
 return{id:''+i,name:f.name,size:f.size}})}),null,function(status,answer){
 if(id!==mine)return;
-if(status===403)return end('Karşı taraf kabul etmedi.');
-if(status===409)return end('Karşı cihaz şu an başka bir dosya alıyor. Biraz sonra yeniden dene.');
-if(status!==200)return end('Gönderilemedi. Link kapatılmış olabilir.');
+if(status===403)return end(T.declined);
+if(status===409)return end(T.busy);
+if(status!==200)return end(T.closed);
 bar.hidden=false;bar.value=0;
 (function next(i){
-if(i===files.length)return end(i===1?'Dosya gönderildi.':i+' dosya gönderildi.',true);
+if(i===files.length)return end(i===1?T.sent:T.sentMany.replace('#',i),true);
 function step(n){if(id!==mine)return;var part=all?(sent+n)/all:0;bar.value=part;
-show('Yükleniyor, %'+Math.floor(part*100)+(files.length>1?' ('+(i+1)+'/'+files.length+')':''))}
+show(T.progress.replace('#',Math.floor(part*100))+(files.length>1?' ('+(i+1)+'/'+files.length+')':''))}
 step(0);
 call('PUT','/upload?offer='+mine+'&file='+i,answer.token,files[i],step,function(status,reply){
 if(id!==mine)return;
-if(status!==200)return end(reply.error||'Yükleme yarıda kesildi.');
+if(status!==200)return end(reply.error||T.interrupted);
 sent+=files[i].size;next(i+1)})
 })(0)})};
 })();''';
