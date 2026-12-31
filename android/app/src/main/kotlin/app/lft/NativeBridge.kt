@@ -114,6 +114,7 @@ class NativeBridge(private val context: Context, messenger: BinaryMessenger) {
             )
             "clearOfferNotice" -> Notices.clear(context, Notices.OFFER)
             "setClipboardShared" -> Lft.setClipboardShared(context, call.arguments == true)
+            "readClip" -> readClip()
             "writeClip" -> writeClip(call.argument("text")!!, call.argument<Number>("age")!!.toLong())
             "toast" -> Toast.makeText(context, call.arguments as String, Toast.LENGTH_SHORT).show()
             "setShareTargets" -> ShareTargets.publish(context, call.arguments<List<Map<String, String>>>()!!)
@@ -121,6 +122,16 @@ class NativeBridge(private val context: Context, messenger: BinaryMessenger) {
         }
         result.success(answer.takeUnless { it is Unit })
         return true
+    }
+
+    /** Panodaki dosyaların adresleri. Metni Flutter kendisi okur; o varsa null. */
+    private fun readClip(): Map<String, Any>? {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = clipboard.primaryClip ?: return null
+        val items = (0 until clip.itemCount).map(clip::getItemAt)
+        if (items.any { !it.text.isNullOrBlank() }) return null
+        val uris = items.mapNotNull { it.uri }.filter { it.scheme == "content" }
+        return if (uris.isEmpty()) null else mapOf("files" to uris.map(Uri::toString))
     }
 
     /** Panodaki, [age] milisaniye önce kopyalanandan yeniyse ona dokunmaz. */
@@ -163,6 +174,10 @@ class NativeBridge(private val context: Context, messenger: BinaryMessenger) {
             "takeShared" -> answerLater(result) { pendingShare.getAndSet(null)?.let(::readShare) }
             "describe" -> answerLater(result) {
                 (call.arguments as List<*>).mapNotNull { describe(Uri.parse(it as String)) }
+            }
+            // Panodaki değişince okuma izni biter; gönderilene dek kopyası durur.
+            "copy" -> answerLater(result) {
+                (call.arguments as List<*>).mapNotNull { describe(Uri.parse(it as String), copied = true) }
             }
             "open" -> {
                 val stream = resolver.openInputStream(Uri.parse(call.arguments as String))!!
@@ -247,7 +262,7 @@ class NativeBridge(private val context: Context, messenger: BinaryMessenger) {
             "text" to if (uris.isEmpty()) {
                 intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
             } else null,
-            "files" to uris.mapNotNull(::describe),
+            "files" to uris.mapNotNull { describe(it) },
             "target" to ShareTargets.chosenIn(context, intent),
             "pick" to (intent.action == Intent.ACTION_VIEW),
         )
@@ -257,7 +272,7 @@ class NativeBridge(private val context: Context, messenger: BinaryMessenger) {
      * Dosyanın adını ve boyutunu bulur. Yalnızca content:// kabul edilir; başka bir uygulama
      * file:// ile bu uygulamanın kendi dosyalarını göndertemesin.
      */
-    private fun describe(uri: Uri): Map<String, Any>? {
+    private fun describe(uri: Uri, copied: Boolean = false): Map<String, Any>? {
         if (uri.scheme != "content") return null
         var name = ""
         var size = -1L
@@ -282,7 +297,7 @@ class NativeBridge(private val context: Context, messenger: BinaryMessenger) {
             val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(resolver.getType(uri))
             if (extension != null) name = "$name.$extension"
         }
-        if (size >= 0) return mapOf("uri" to uri.toString(), "name" to name, "size" to size)
+        if (size >= 0 && !copied) return mapOf("uri" to uri.toString(), "name" to name, "size" to size)
 
         // Boyutu bilinmeyen akış önce kopyalanır; alıcıya toplamı baştan söylememiz gerekir.
         return try {

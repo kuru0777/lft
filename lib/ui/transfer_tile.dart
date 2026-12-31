@@ -49,6 +49,12 @@ class TransferTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          if (t.note case final note? when _canCopyNote)
+            IconButton(
+              tooltip: tr('Metni kopyala', 'Copy the text'),
+              icon: const Icon(Icons.copy_rounded, size: 20),
+              onPressed: () => app.copyNote(note),
+            ),
           if (!t.isFinished)
             IconButton(
               tooltip: tr('İptal et', 'Cancel'),
@@ -65,6 +71,13 @@ class TransferTile extends StatelessWidget {
       ),
     );
   }
+
+  /// Kabul edilmeyenin metni de alınmamış sayılır. Gönderen ise yazdığını her
+  /// durumda geri alabilir.
+  bool get _canCopyNote =>
+      _sending ||
+      (transfer.status != TransferStatus.waiting &&
+          transfer.status != TransferStatus.declined);
 
   Widget _icon(ColorScheme scheme) {
     final neutral = (scheme.secondaryContainer, scheme.onSecondaryContainer);

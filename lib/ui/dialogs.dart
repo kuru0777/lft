@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,9 @@ import 'package:flutter/services.dart';
 import '../core/language.dart';
 import '../app_controller.dart';
 import '../core/models.dart';
+import '../native.dart';
+import '../pasted_files.dart';
+import 'format.dart';
 import 'parts.dart';
 
 /// Gönderilecek şeyin nereden geleceği.
@@ -93,7 +97,11 @@ Widget _sources(BuildContext context) => SegmentedList(
   ],
 );
 
-/// Yazılan metni döndürür.
+/// Yazılan metin ve yanına yapıştırılanlar.
+typedef Composed = ({String text, List<LocalFile> files});
+
+/// Metin yazdırır; panodaki görsel ve dosyalar da yanına yapıştırılabilir.
+/// [Composed] döndürür.
 class ComposeTextDialog extends StatefulWidget {
   const ComposeTextDialog({super.key, this.initial, this.sendsNow = false});
 
@@ -115,10 +123,26 @@ class _ComposeTextDialogState extends State<ComposeTextDialog> {
     super.dispose();
   }
 
+  final List<LocalFile> _files = [];
+
+  /// Yapıştırılanlar okunuyor.
+  bool _reading = false;
+  String? _problem;
+
   Future<void> _paste() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text;
-    if (text == null || !mounted) return;
+    final (:text, :files) = await Native.readClip();
+    if (!mounted) return;
+    setState(() => _problem = null);
+    if (files != null) return _attach(files);
+    if (text == null || text.isEmpty) {
+      setState(
+        () => _problem = tr(
+          'Panoda yapıştırılacak bir şey yok.',
+          'There is nothing to paste on the clipboard.',
+        ),
+      );
+      return;
+    }
     final value = _text.value;
     // İmlecin yerine; yazılmış olan silinmez.
     _text.value = value.replaced(
@@ -129,8 +153,56 @@ class _ComposeTextDialogState extends State<ComposeTextDialog> {
     );
   }
 
+  Future<void> _attach(Future<List<LocalFile>> Function() read) async {
+    if (_reading) return;
+    setState(() => _reading = true);
+    var added = const <LocalFile>[];
+    try {
+      added = await read();
+    } on Object catch (error) {
+      debugPrint('Yapıştırılamadı: $error');
+    }
+    if (!mounted) return;
+    setState(() {
+      _reading = false;
+      final known = {for (final file in _files) file.path};
+      _files.addAll(added.where((file) => known.add(file.path)));
+      if (added.isEmpty) {
+        _problem = tr(
+          'Panodaki dosya okunamadı.',
+          'Could not read the file on the clipboard.',
+        );
+      }
+    });
+  }
+
+  /// Android klavyesinin kendi panosundan ya da GIF bölümünden eklenen.
+  void _onInserted(KeyboardInsertedContent content) {
+    final data = content.data;
+    if (data == null) return;
+    unawaited(
+      _attach(
+        () async => [
+          await PastedFiles.save(
+            (path) => File(path).writeAsBytes(data),
+            extension: switch (content.mimeType) {
+              'image/jpeg' || 'image/jpg' => 'jpg',
+              'image/gif' => 'gif',
+              'image/webp' => 'webp',
+              'image/bmp' => 'bmp',
+              _ => 'png',
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool get _ready =>
+      !_reading && (_text.text.trim().isNotEmpty || _files.isNotEmpty);
+
   void _submit() {
-    if (_text.text.trim().isNotEmpty) Navigator.pop(context, _text.text);
+    if (_ready) Navigator.pop(context, (text: _text.text, files: _files));
   }
 
   @override
@@ -152,26 +224,69 @@ class _ComposeTextDialogState extends State<ComposeTextDialog> {
                 const SingleActivator(LogicalKeyboardKey.enter, control: true):
                     _submit,
               },
-              child: TextField(
-                controller: _text,
-                autofocus: true,
-                minLines: 4,
-                maxLines: 8,
-                decoration: InputDecoration(
-                  hintText: tr('Metin ya da bağlantı', 'Text or link'),
+              child: Actions(
+                // Alanın kendisi yalnızca metin yapıştırabilir.
+                actions: {
+                  PasteTextIntent: CallbackAction<PasteTextIntent>(
+                    onInvoke: (_) => _paste(),
+                  ),
+                },
+                child: TextField(
+                  controller: _text,
+                  autofocus: true,
+                  minLines: _files.isEmpty ? 4 : 2,
+                  maxLines: _files.isEmpty ? 8 : 5,
+                  contentInsertionConfiguration: ContentInsertionConfiguration(
+                    onContentInserted: _onInserted,
+                  ),
+                  onChanged: (_) {
+                    if (_problem != null) setState(() => _problem = null);
+                  },
+                  decoration: InputDecoration(
+                    hintText: tr('Metin ya da bağlantı', 'Text or link'),
+                    errorText: _problem,
+                    errorMaxLines: 2,
+                  ),
                 ),
               ),
             ),
           ),
+          if (_files.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              // Yarım satır görünsün ki listenin sürdüğü anlaşılsın.
+              constraints: const BoxConstraints(maxHeight: 142),
+              child: Material(
+                color: Theme.of(context).colorScheme.surfaceBright,
+                borderRadius: BorderRadius.circular(20),
+                clipBehavior: Clip.antiAlias,
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  itemCount: _files.length,
+                  itemBuilder: (context, index) => FileRow(
+                    name: _files[index].name,
+                    size: _files[index].size,
+                    preview: previewOf(_files[index]),
+                    onRemove: () => setState(() => _files.removeAt(index)),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 4),
           TextButton.icon(
             // Simge, üstündeki alanın yazısıyla aynı hizada başlasın.
             style: TextButton.styleFrom(
               padding: const EdgeInsets.fromLTRB(22, 0, 16, 0),
             ),
-            onPressed: _paste,
+            onPressed: _reading ? null : _paste,
             icon: const Icon(Icons.content_paste_rounded, size: 20),
-            label: Text(tr('Panodan yapıştır', 'Paste from clipboard')),
+            label: Text(
+              _reading
+                  ? tr('Ekleniyor…', 'Adding…')
+                  : tr('Panodan yapıştır', 'Paste from clipboard'),
+            ),
           ),
         ],
       ),
@@ -183,8 +298,8 @@ class _ComposeTextDialogState extends State<ComposeTextDialog> {
       ),
       ValueListenableBuilder(
         valueListenable: _text,
-        builder: (context, value, _) => FilledButton(
-          onPressed: value.text.trim().isEmpty ? null : _submit,
+        builder: (context, _, _) => FilledButton(
+          onPressed: _ready ? _submit : null,
           child: Text(
             widget.sendsNow ? tr('Gönder', 'Send') : tr('Tamam', 'Done'),
           ),

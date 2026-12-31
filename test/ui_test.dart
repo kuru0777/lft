@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'package:lft/core/models.dart';
 import 'package:lft/core/node.dart';
 import 'package:lft/core/save_place.dart';
 import 'package:lft/main.dart';
+import 'package:lft/pasted_files.dart';
 import 'package:lft/ui/format.dart';
 import 'package:lft/ui/home_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -110,13 +112,194 @@ void main() {
     app.draft.files.add(const LocalFile(path: 'yok', name: 'a.txt', size: 1));
     app.draft.text = 'uzun uzun yazdığım not';
     await tester.pump();
-    expect(app.draft.files, isEmpty, reason: 'dosya ve metin birlikte olmaz');
+    expect(find.textContaining('Metin ve 1 dosya'), findsOneWidget);
+    app.draft.remove(app.draft.files.single);
+    await tester.pump();
 
     // Testte ağ yok; gönderme başarısız olur.
     await app.sendDraftTo(phone);
     await tester.pump();
     expect(app.draft.text, 'uzun uzun yazdığım not');
     await tester.pumpAndSettle(const Duration(seconds: 1));
+  });
+
+  /// Panoda [files], görsel ya da metin varmış gibi davranır.
+  void mockClipboard(
+    WidgetTester tester, {
+    List<String>? files,
+    List<int>? image,
+    String? text,
+  }) {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    void mock(MethodChannel channel, Object? Function(MethodCall call) answer) {
+      messenger.setMockMethodCallHandler(channel, (call) async => answer(call));
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+
+    mock(const MethodChannel('lft/native'), (call) {
+      switch (call.method) {
+        case 'readClip':
+          return {'files': ?files, 'image': image != null};
+        case 'saveClipImage':
+          File(call.arguments as String).writeAsBytesSync(image!);
+          return true;
+      }
+      return null;
+    });
+    mock(
+      SystemChannels.platform,
+      (call) => call.method == 'Clipboard.getData' && text != null
+          ? {'text': text}
+          : null,
+    );
+    final temp = Directory.systemTemp.createTempSync('lft_pano');
+    addTearDown(() {
+      try {
+        temp.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Önizlemesi çözülürken test bitti; Windows açık dosyayı silmez.
+      }
+    });
+    mock(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) => temp.path,
+    );
+  }
+
+  /// Yapıştırılan görsel gerçekten diske yazılır; testin saati onu beklemez.
+  Future<void> letSave(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pressPaste(WidgetTester tester) async {
+    await tester.runAsync(() async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    });
+    await letSave(tester);
+  }
+
+  // 1x1 saydam PNG
+  final pixel = base64.decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+    '60e6kgAAAABJRU5ErkJggg==',
+  );
+
+  testWidgets('ana sayfada Ctrl+V panodakini ekler', (tester) async {
+    final app = await pump(tester, const Size(960, 680));
+    await tester.pumpAndSettle();
+    await pressPaste(tester);
+    expect(find.text('Panoda gönderilecek bir şey yok.'), findsOneWidget);
+
+    mockClipboard(tester, text: 'birinci');
+    await pressPaste(tester);
+    await pressPaste(tester);
+    expect(app.draft.text, 'birinci\nbirinci', reason: 'yazılan silinmez');
+
+    mockClipboard(tester, image: pixel);
+    await pressPaste(tester);
+    final image = app.draft.files.single;
+    expect(image.name, startsWith('Görsel '));
+    expect(image.name, endsWith('.png'));
+    expect(File(image.path).readAsBytesSync(), pixel);
+    expect(app.draft.text, 'birinci\nbirinci');
+
+    // Ayarlar açıkken arkadaki sayfaya yapışmasın.
+    await tester.tap(find.byTooltip('Ayarlar'));
+    await tester.pumpAndSettle();
+    await pressPaste(tester);
+    expect(app.draft.files, hasLength(1));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Metni çıkar'));
+    await tester.pumpAndSettle();
+    expect(app.draft.text, isNull);
+    expect(app.draft.files, hasLength(1));
+  });
+
+  test('tarayıcının sayıdan ibaret adı okunur bir ada çevrilir', () {
+    String named(String name) =>
+        PastedFiles.named(LocalFile(path: 'x', name: name, size: 1)).name;
+    expect(
+      named('17987077503856871363666046056782.png'),
+      startsWith('Görsel '),
+    );
+    expect(named('17987077503856871363666046056782.jpg'), endsWith('.jpg'));
+    expect(named('20261231.png'), '20261231.png');
+    expect(named('IMG_202612311430.jpg'), 'IMG_202612311430.jpg');
+  });
+
+  testWidgets('metin penceresine görsel de yapıştırılır', (tester) async {
+    mockClipboard(tester, image: pixel);
+    final app = await pump(tester, const Size(400, 800));
+    await tester.tap(find.text('Metin'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'şuna bak');
+    await pressPaste(tester);
+    await tester.tap(find.text('Panodan yapıştır'));
+    await letSave(tester);
+    expect(find.byTooltip('Listeden çıkar'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Listeden çıkar').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+    expect(app.draft.text, 'şuna bak');
+    expect(app.draft.files, hasLength(1));
+    expect(find.textContaining('Metin ve 1 dosya'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dosyayla gelen metin okunur ve kopyalanır', (tester) async {
+    Transfer offer(String id) => Transfer(
+      id: id,
+      direction: TransferDirection.receive,
+      peer: phone,
+      files: const [FileMeta(id: '0', name: 'a.png', size: 5)],
+      note: 'yanındaki not',
+    );
+    final app = await pump(tester, const Size(400, 800));
+    app.node.debugOffer(offer('1'));
+    await tester.pump();
+    expect(find.text('yanındaki not'), findsOneWidget);
+    expect(find.textContaining('Metin ve bir dosya'), findsOneWidget);
+    await tester.tap(find.text('Kabul et'));
+    await tester.pump();
+    expect(app.texts, isEmpty, reason: 'istekte okundu');
+    app.node.debugFinish();
+    await tester.pumpAndSettle();
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    await tester.ensureVisible(find.byTooltip('Metni kopyala'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Metni kopyala'));
+    await tester.pump();
+    expect(copied, 'yanındaki not');
+
+    // Bildirimden ya da sorulmadan kabul edilince metin ayrıca gösterilir.
+    app.node.debugOffer(offer('2'));
+    app.node.accept(app.node.pendingOffer!);
+    await tester.pump();
+    expect(app.texts.single.text, 'yanındaki not');
+    app.node.debugFinish();
+    await tester.pumpAndSettle();
+    expect(app.texts, hasLength(1));
   });
 
   testWidgets('ana sayfadaki düğmeler çalışır', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../core/language.dart';
@@ -36,6 +38,14 @@ String describeFiles(List<FileMeta> files) {
       ? tr('$folder klasörü', '$folder folder')
       : shortName(first);
   return '${countFiles(files.length)}: $what';
+}
+
+/// Listede küçük hali gösterilebilecek görsel; değilse null. Çok büyükler
+/// açılırken bekleteceği için simgeyle kalır.
+File? previewOf(LocalFile file) {
+  if (file.reader != null || file.size > 16 * 1024 * 1024) return null;
+  final image = RegExp(r'\.(png|jpe?g|gif|webp|bmp)$', caseSensitive: false);
+  return image.hasMatch(file.name) ? File(file.path) : null;
 }
 
 IconData fileIcon(String name) {

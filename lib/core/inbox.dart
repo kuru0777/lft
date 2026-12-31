@@ -126,6 +126,7 @@ class Inbox {
     if (!accepted) return request.reply(403);
     await request.reply(200, {
       'token': arrival.token,
+      if (transfer.note != null) 'note': true,
       if (byPipe) 'pipe': ?await _openPipe(arrival, plain: plain),
     });
   }

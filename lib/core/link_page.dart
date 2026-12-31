@@ -59,7 +59,9 @@ void writeSharePage(
   _write(
     request,
     title: deviceName,
-    note: text != null
+    note: text != null && files.isNotEmpty
+        ? tr('Sana metin ve dosya gönderdi.', 'Sent you text and files.')
+        : text != null
         ? tr('Sana bir metin gönderdi.', 'Sent you some text.')
         : files.isNotEmpty
         ? tr('İndirmek için dosyaya dokun.', 'Tap a file to download it.')

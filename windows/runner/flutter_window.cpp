@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 
+#include "clipboard.h"
 #include "firewall.h"
 #include "flutter/generated_plugin_registrant.h"
 #include "utils.h"
@@ -172,6 +173,30 @@ void FlutterWindow::OnNativeCall(
   } else if (method == "setClipboardShared") {
     WatchClipboard(IsTrue(call));
     result->Success();
+  } else if (method == "readClip") {
+    const ClipboardContent content = ReadClipboardContent(GetHandle());
+    flutter::EncodableMap answer;
+    if (!content.files.empty()) {
+      flutter::EncodableList files;
+      for (const std::wstring& file : content.files) {
+        files.push_back(flutter::EncodableValue(ToUtf8(file)));
+      }
+      answer[flutter::EncodableValue("files")] =
+          flutter::EncodableValue(std::move(files));
+    }
+    answer[flutter::EncodableValue("image")] =
+        flutter::EncodableValue(content.image);
+    result->Success(flutter::EncodableValue(std::move(answer)));
+  } else if (method == "saveClipImage") {
+    const auto* path = std::get_if<std::string>(call.arguments());
+    std::function<bool()> save =
+        path == nullptr ? nullptr
+                        : TakeClipboardImage(GetHandle(), ToWide(*path));
+    if (save) {
+      AnswerLater(std::move(result), std::move(save));
+    } else {
+      result->Success(flutter::EncodableValue(false));
+    }
   } else if (method == "writeClip") {
     result->Success(flutter::EncodableValue(WriteClipboardText(
         GetHandle(), ToWide(Argument<std::string>(call, "text")))));

@@ -45,14 +45,7 @@ class Outbox {
   Transfer? operator [](Object? id) => _departures[id]?.transfer;
 
   Future<void> sendText(Peer peer, String text) async {
-    if (utf8.encode(text).length > maxTextBytes) {
-      throw LftException(
-        tr(
-          'Metin çok uzun. Dosya olarak gönder.',
-          'The text is too long. Send it as a file.',
-        ),
-      );
-    }
+    checkTextSize(text);
     final status = await _ask(peer, '/offer', {'id': randomId(), 'text': text});
     if (status != 200) {
       throw LftException(tr('Metin gönderilemedi', 'Could not send the text'));
@@ -91,7 +84,13 @@ class Outbox {
     }
   }
 
-  Transfer send(Peer peer, List<LocalFile> files, {void Function()? onClosed}) {
+  Transfer send(
+    Peer peer,
+    List<LocalFile> files, {
+    String? note,
+    void Function()? onClosed,
+  }) {
+    if (note != null) checkTextSize(note);
     final transfer = Transfer(
       id: randomId(),
       direction: TransferDirection.send,
@@ -100,6 +99,7 @@ class Outbox {
         for (final (index, file) in files.indexed)
           FileMeta(id: '$index', name: file.name, size: file.size),
       ],
+      note: note,
     );
     final departure = _Departure(
       transfer,
@@ -144,6 +144,7 @@ class Outbox {
           .postSigned('/offer', {
             'id': transfer.id,
             'files': transfer.files,
+            'note': ?transfer.note,
             if (!encryptFiles) 'plain': true,
             if (!encryptFiles || newSeal != null) 'pipe': 1,
           })
@@ -160,8 +161,7 @@ class Outbox {
           ),
         );
       }
-      final token = body is Map ? body['token'] : null;
-      if (status != 200 || token is! String) {
+      if (status != 200 || body is! Map || body['token'] is! String) {
         throw LftException(
           tr(
             'Karşı cihaz isteği işleyemedi',
@@ -170,9 +170,14 @@ class Outbox {
         );
       }
 
+      final token = body['token'] as String;
       accepted = true;
       log.begin(transfer);
-      if (!await _sendByPipe(departure, token, (body as Map)['pipe'])) {
+      if (transfer.note case final note? when body['note'] != true) {
+        await _sendNoteApart(transfer, note);
+        if (transfer.isFinished) return;
+      }
+      if (!await _sendByPipe(departure, token, body['pipe'])) {
         for (final (index, file) in departure.files.indexed) {
           await _upload(departure, transfer.files[index], file, token);
           if (transfer.isFinished) return;
@@ -194,6 +199,17 @@ class Outbox {
             ? tr('Bağlantı koptu', 'Connection lost')
             : client.describe(error),
       );
+    }
+  }
+
+  /// 1.5 ve öncesi dosyaların yanındaki metni görmez; onlara ayrıca yollanır.
+  Future<void> _sendNoteApart(Transfer transfer, String note) async {
+    try {
+      await sendText(transfer.peer, note);
+    } on LftException catch (error) {
+      // Yoksa dosyaları boşuna beklerdi.
+      await tellEnd(self, transfer, error.message);
+      rethrow;
     }
   }
 

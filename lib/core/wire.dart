@@ -14,6 +14,18 @@ const maxJsonBytes = 8 * 1024 * 1024;
 /// Ekranda gösterilecek bir metnin sınırı.
 const maxTextBytes = 1024 * 1024;
 
+/// Gönderilemeyecek kadar uzun metinde hata verir.
+void checkTextSize(String text) {
+  if (utf8.encode(text).length > maxTextBytes) {
+    throw LftException(
+      tr(
+        'Metin çok uzun. Dosya olarak gönder.',
+        'The text is too long. Send it as a file.',
+      ),
+    );
+  }
+}
+
 /// İstek yarıdayken kaybolan bir cihaz bağlantıyı açık tutmasın.
 const _silence = Duration(seconds: 15);
 

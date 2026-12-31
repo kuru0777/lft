@@ -280,12 +280,14 @@ class LftNode {
   // -------------------------------------------------------------- aktarımlar
 
   /// Aktarımı başlatıp hemen döner; ilerleme [Transfer] üzerinden izlenir.
-  /// Bitince, nasıl biterse bitsin, [onClosed] çağrılır.
+  /// Bitince, nasıl biterse bitsin, [onClosed] çağrılır. [note], dosyaların
+  /// yanında gidecek metindir.
   Transfer sendFiles(
     Peer peer,
     List<LocalFile> files, {
+    String? note,
     void Function()? onClosed,
-  }) => _outbox.send(peer, files, onClosed: onClosed);
+  }) => _outbox.send(peer, files, note: note, onClosed: onClosed);
 
   Future<void> sendText(Peer peer, String text) => _outbox.sendText(peer, text);
 
@@ -420,6 +422,10 @@ class LftNode {
       'id': final String id,
       'files': final Object files,
     } when id.length == 32) {
+      final note = body['note'];
+      if (note != null && (note is! String || note.length > maxTextBytes)) {
+        throw const FormatException();
+      }
       return inbox.receive(
         request,
         Transfer(
@@ -427,6 +433,7 @@ class LftNode {
           direction: TransferDirection.receive,
           peer: peer,
           files: Inbox.parseFiles(files),
+          note: note is String && note.trim().isNotEmpty ? note : null,
         ),
         byPipe: body['pipe'] == 1,
         plain: body['plain'] == true,

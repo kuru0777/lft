@@ -72,22 +72,37 @@ class _IncomingLayerState extends State<IncomingLayer> {
     if (app.node.pendingOffer case final offer?) {
       final many = offer.files.length > 1;
       final size = formatBytes(offer.totalBytes);
+      final note = offer.note;
       return _Panel(
         key: ValueKey(offer.id),
         peer: offer.peer,
         title: offer.peer.name,
         subtitle: tr(
-          '${many ? countFiles(offer.files.length) : 'Bir dosya'} '
+          '${note != null ? 'Metin ve ' : ''}'
+              '${many
+                  ? countFiles(offer.files.length)
+                  : note != null
+                  ? 'bir dosya'
+                  : 'Bir dosya'} '
               'göndermek istiyor, $size${offer.viaLink ? ', linkten' : ''}',
-          'Wants to send ${many ? countFiles(offer.files.length) : 'a file'}'
+          'Wants to send ${note != null ? 'text and ' : ''}'
+              '${many ? countFiles(offer.files.length) : 'a file'}'
               ', $size${offer.viaLink ? ', from the link' : ''}',
         ),
-        content: SliverPadding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          sliver: SliverList.builder(
-            itemCount: offer.files.length,
-            itemBuilder: (context, index) => FileRow.of(offer.files[index]),
-          ),
+        content: SliverMainAxisGroup(
+          slivers: [
+            if (note != null)
+              SliverToBoxAdapter(
+                child: _Note(text: note, onCopy: () => app.copyNote(note)),
+              ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              sliver: SliverList.builder(
+                itemCount: offer.files.length,
+                itemBuilder: (context, index) => FileRow.of(offer.files[index]),
+              ),
+            ),
+          ],
         ),
         // Tarayıcının kim olduğu bilinemez, sonradan tanınamaz.
         option: offer.viaLink
@@ -118,8 +133,7 @@ class _IncomingLayerState extends State<IncomingLayer> {
       );
     }
     if (app.texts.firstOrNull case final text?) {
-      const shown = 10000;
-      final long = text.text.length > shown;
+      final long = text.text.length > _shownText;
       return _Panel(
         key: ObjectKey(text),
         peer: text.from,
@@ -134,7 +148,7 @@ class _IncomingLayerState extends State<IncomingLayer> {
           padding: const EdgeInsets.all(18),
           sliver: SliverToBoxAdapter(
             child: SelectableText(
-              long ? '${text.text.substring(0, shown)}…' : text.text,
+              _shorten(text.text),
               style: theme.textTheme.bodyLarge,
             ),
           ),
@@ -183,6 +197,51 @@ class _IncomingLayerState extends State<IncomingLayer> {
       );
     }
     return null;
+  }
+}
+
+/// Çok uzun metnin tamamını ekrana dizmek uygulamayı dondururdu.
+const _shownText = 10000;
+
+String _shorten(String text) =>
+    text.length > _shownText ? '${text.substring(0, _shownText)}…' : text;
+
+/// Dosyaların üstünde, onlarla gelen metin.
+class _Note extends StatelessWidget {
+  const _Note({required this.text, required this.onCopy});
+
+  final String text;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: SelectableText(
+            _shorten(text),
+            style: theme.textTheme.bodyLarge,
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onCopy,
+            icon: const Icon(Icons.copy_rounded, size: 18),
+            label: Text(tr('Metni kopyala', 'Copy the text')),
+          ),
+        ),
+        Divider(
+          height: 1,
+          indent: 16,
+          endIndent: 16,
+          color: theme.colorScheme.outlineVariant,
+        ),
+      ],
+    );
   }
 }
 

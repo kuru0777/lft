@@ -181,6 +181,7 @@ class Transfer {
     required this.direction,
     required this.peer,
     required this.files,
+    this.note,
     this.viaLink = false,
   });
 
@@ -191,6 +192,9 @@ class Transfer {
   final TransferDirection direction;
   final Peer peer;
   final List<FileMeta> files;
+
+  /// Dosyalarla birlikte gelen ya da giden metin.
+  final String? note;
 
   late final int totalBytes = files.fold(0, (sum, f) => sum + f.size);
 

@@ -14,9 +14,11 @@ import 'core/models.dart';
 import 'core/names.dart';
 import 'core/node.dart';
 import 'core/save_place.dart';
+import 'core/wire.dart' show checkTextSize;
 import 'draft.dart';
 import 'known_devices.dart';
 import 'native.dart';
+import 'pasted_files.dart';
 import 'send_report.dart';
 import 'shared_clipboard.dart';
 import 'store.dart';
@@ -113,6 +115,7 @@ class AppController extends ChangeNotifier {
     openArguments(arguments);
     unawaited(_takeShared(opening: true));
     unawaited(FolderPlace.removeLeftovers(node.saveDirectory));
+    unawaited(PastedFiles.removeLeftovers());
     if (Platform.isAndroid) {
       // Seçilen dosyaların önceki açılıştan kalan geçici kopyaları.
       unawaited(FilePicker.clearTemporaryFiles().catchError((_) {}));
@@ -263,6 +266,20 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  /// Yanındaki metni kullanıcının okuduğu aktarımlar.
+  final Set<Transfer> _readNotes = {};
+
+  /// Sorulmadan ya da bildirimden kabul edilenin metni okunmadı; ayrıca
+  /// gösterilir.
+  void _showNote(Transfer transfer) {
+    if (transfer.note case final note?
+        when transfer.direction == TransferDirection.receive &&
+            transfer.status == TransferStatus.active &&
+            _readNotes.add(transfer)) {
+      _onText(transfer.peer, note);
+    }
+  }
+
   void _onNodeChanged() {
     _rememberPeers();
     clipboard.peersChanged();
@@ -278,7 +295,9 @@ class AppController extends ChangeNotifier {
     for (final transfer in node.transfers) {
       if (!transfer.isFinished) {
         _unfinished.add(transfer);
+        _showNote(transfer);
       } else if (_unfinished.remove(transfer)) {
+        _readNotes.remove(transfer);
         _announceEnd(transfer);
       }
     }
@@ -403,7 +422,12 @@ class AppController extends ChangeNotifier {
 
   /// [always], bu cihazdan gelenler bundan sonra sorulmasın demektir. Klasör her
   /// zaman soruluyorsa önce o seçilir; seçilmezse istek yanıt beklemeyi sürdürür.
-  Future<void> acceptOffer(Transfer offer, {bool always = false}) async {
+  /// [read], isteğin ve yanındaki metnin ekranda okunduğudur.
+  Future<void> acceptOffer(
+    Transfer offer, {
+    bool always = false,
+    bool read = true,
+  }) async {
     SavePlace? place;
     if (askFolder) {
       if (_choosing) return;
@@ -439,6 +463,7 @@ class AppController extends ChangeNotifier {
       }
     }
     if (always) unawaited(setAutoAccept(devices.remember(offer.peer), true));
+    if (read) _readNotes.add(offer);
     node.accept(offer, place: place);
   }
 
@@ -451,7 +476,12 @@ class AppController extends ChangeNotifier {
   /// Android: bildirimdeki "Klasör seç".
   void _chooseFor(String offerId) {
     final offer = node.pendingOffer;
-    if (offer?.id == offerId) unawaited(acceptOffer(offer!));
+    if (offer?.id == offerId) unawaited(acceptOffer(offer!, read: false));
+  }
+
+  Future<void> copyNote(String note) async {
+    await Clipboard.setData(ClipboardData(text: note));
+    onMessage?.call(tr('Metin kopyalandı', 'Text copied'));
   }
 
   void dismissText(ReceivedText text) {
@@ -730,11 +760,8 @@ class AppController extends ChangeNotifier {
     if (report != null) {
       return report.notFound(devices[id]?.name ?? tr('Cihaz', 'that device'));
     }
-    if (text != null) {
-      draft.text = text;
-    } else {
-      await draft.add(() => files);
-    }
+    if (text != null) draft.text = text;
+    if (files.isNotEmpty) await draft.add(() => files);
     unawaited(Native.showWindow());
   }
 
@@ -780,6 +807,22 @@ class AppController extends ChangeNotifier {
   Future<void> addPaths(List<String> paths) =>
       draft.add(() => LocalFile.expand(paths));
 
+  /// Panodakini seçilenlere katar.
+  Future<void> paste() async {
+    final (:text, :files) = await Native.readClip();
+    if (files != null) return draft.add(files);
+    if (text == null || text.trim().isEmpty) {
+      onMessage?.call(
+        tr(
+          'Panoda gönderilecek bir şey yok.',
+          'Nothing on the clipboard to send.',
+        ),
+      );
+      return;
+    }
+    draft.text = [?draft.text, text].join('\n');
+  }
+
   Future<void> _takeShared({bool opening = false}) async {
     try {
       final shared = await Native.takeShared();
@@ -804,7 +847,9 @@ class AppController extends ChangeNotifier {
       draft.clear();
       await draft.add(() => files);
     } else if (hasText) {
-      draft.text = text;
+      draft
+        ..clear()
+        ..text = text;
     } else {
       onMessage?.call(
         tr('Paylaşılan içerik okunamadı.', 'Could not read what was shared.'),
@@ -835,9 +880,11 @@ class AppController extends ChangeNotifier {
     devices.countSend(peer);
     unawaited(devices.save());
     unawaited(_publishTargets());
+    final note = what.text;
     try {
-      if (what.text case final text?) {
-        await node.sendText(peer, text);
+      if (note != null) checkTextSize(note);
+      if (what.files.isEmpty && note != null) {
+        await node.sendText(peer, note);
         onMessage?.call(
           tr(
             'Metin ${peer.name} cihazına gönderildi',
@@ -847,7 +894,19 @@ class AppController extends ChangeNotifier {
         return;
       }
       final (:files, :release) = await _hold(what.files);
-      final transfer = node.sendFiles(peer, files, onClosed: release);
+      late final Transfer transfer;
+      transfer = node.sendFiles(
+        peer,
+        files,
+        note: note,
+        onClosed: () {
+          release();
+          // Gitmeyen görsel kaybolmasın; metni aktarımın satırından alınır.
+          if (transfer.status == TransferStatus.done) {
+            unawaited(PastedFiles.discard(files));
+          }
+        },
+      );
       if (report != null) {
         _reports[transfer] = report;
         report.follow(transfer);
@@ -880,7 +939,14 @@ class AppController extends ChangeNotifier {
     final taken = draft.take();
     try {
       final (:files, :release) = await _hold(taken.files);
-      await node.openLink(files: files, text: taken.text, onClosed: release);
+      await node.openLink(
+        files: files,
+        text: taken.text,
+        onClosed: () {
+          release();
+          unawaited(PastedFiles.discard(files));
+        },
+      );
     } on LftException catch (error) {
       onMessage?.call(error.message);
       draft.restore(taken);

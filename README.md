@@ -32,6 +32,13 @@ New versions install over the old one and keep your settings. LFT still talks to
    you can also share from another app and choose LFT.
 3. Tap the device you want to send to. The transfer starts once the other side accepts.
 
+On Windows, **Ctrl+V** on the home page adds what you copied: a screenshot, files from File
+Explorer or text. On Android, open **Text** and tap **Paste from clipboard**.
+
+You can send text and files together. The other side gets one request with the text on top
+and a button to copy it. If the other device runs 1.5 or older, the text arrives as a
+separate message right after the files are accepted.
+
 Received files go to the `LFT` folder inside Downloads. To pick a folder every time, turn on
 **Settings > Always ask for the folder**.
 
@@ -218,6 +225,13 @@ hızlı aktarım için iki tarafta da 1.4 ya da yenisi olmalı.
 2. Dosya, klasör ya da metin seç. Windows'ta dosyaları pencereye sürükleyebilir,
    Android'de başka bir uygulamadan **Paylaş > LFT** diyebilirsin.
 3. Göndereceğin cihaza dokun. Karşı taraf kabul edince aktarım başlar.
+
+Windows'ta ana sayfadayken **Ctrl+V**, kopyaladığın ekran görüntüsünü, Dosya Gezgini'ndeki
+dosyaları ya da metni ekler. Android'de **Metin**'i açıp **Panodan yapıştır**'a dokun.
+
+Metinle dosyaları birlikte gönderebilirsin. Karşıda tek istek çıkar: metin üstte durur,
+yanında kopyalama düğmesi vardır. Karşıdaki LFT 1.5 ya da daha eskiyse metin, dosyalar
+kabul edildikten hemen sonra ayrı bir mesaj olarak gider.
 
 Gelenler `İndirilenler/LFT` klasörüne kaydedilir. Her seferinde klasörü kendin seçmek
 istersen **Ayarlar > Klasörü her zaman sor**'u aç.

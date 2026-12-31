@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'android_seal.dart';
 import 'core/models.dart';
 import 'core/seal.dart';
+import 'pasted_files.dart';
 
 typedef QuickTarget = ({String id, String name, String platform});
 
@@ -15,6 +16,12 @@ typedef SharedContent = ({
   String? text,
   String? target,
   bool pick,
+});
+
+/// Panodaki. Dosyaların okunması sürebildiği için [files] çağrılınca başlar.
+typedef ClipContent = ({
+  String? text,
+  Future<List<LocalFile>> Function()? files,
 });
 
 /// İşletim sistemine özgü küçük işler. Hiçbiri aktarım için şart değil; biri
@@ -322,6 +329,37 @@ abstract final class Native {
   /// sürekli bildirime "Panoyu gönder" düğmesi koyar.
   static Future<void> setClipboardShared(bool on) =>
       _call<void>('setClipboardShared', on);
+
+  /// Panodaki dosyalar, metin ya da görsel. Excel gibi programlar metnin bir de
+  /// resmini koyar; metin varken resme bakılmaz.
+  static Future<ClipContent> readClip() async {
+    final found = await _call<Map<Object?, Object?>>('readClip');
+    if (found case {'files': final List<Object?> files}) {
+      final paths = files.cast<String>();
+      return (
+        text: null,
+        files: () => Platform.isAndroid
+            ? _files
+                  .invokeListMethod<Object?>('copy', paths)
+                  .then(
+                    (copied) =>
+                        _toFiles(copied).map(PastedFiles.named).toList(),
+                  )
+            : LocalFile.expand(paths),
+      );
+    }
+    if (found?['image'] == true) {
+      return (text: null, files: () async => [await PastedFiles.save(_save)]);
+    }
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    return (text: data?.text, files: null);
+  }
+
+  static Future<void> _save(String path) async {
+    if (await _call<bool>('saveClipImage', path) != true) {
+      throw FileSystemException('Panodaki görsel okunamadı', path);
+    }
+  }
 
   /// Metni panoya koyar. [age] kadar önce kopyalanmıştı; sistem panonun ondan
   /// yeni olduğunu söylüyorsa dokunmaz ve false döner.

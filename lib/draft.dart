@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'core/language.dart';
 import 'core/models.dart';
 
-/// Gönderilmek üzere seçilenler. Dosya ya da metin; ikisi birden olmaz.
+/// Gönderilmek üzere seçilenler: dosyalar, metin ya da ikisi birden.
 class Draft {
   Draft({required this.onChanged, required this.onProblem});
 
@@ -17,9 +17,7 @@ class Draft {
 
   String? get text => _text;
   set text(String? value) {
-    _forget();
-    files.clear();
-    _text = value;
+    _text = value == null || value.trim().isEmpty ? null : value;
     onChanged();
   }
 
@@ -85,7 +83,6 @@ class Draft {
       );
     }
     if (round != _round) return;
-    if (added.isNotEmpty) _text = null;
     final known = {for (final file in files) file.path};
     files.addAll(added.where((file) => known.add(file.path)));
     if (--_waiting == 0) {
@@ -102,7 +99,11 @@ class Draft {
     onChanged();
   }
 
-  void clear() => text = null;
+  void clear() {
+    _forget();
+    files.clear();
+    text = null;
+  }
 
   /// Seçilenleri alıp yerini boşaltır. Hâlâ okunanlar bir sonrakine kalır.
   ({List<LocalFile> files, String? text}) take() {

@@ -291,6 +291,7 @@ class FileRow extends StatelessWidget {
     this.mutedColor,
     this.iconColor,
     this.wrapName = false,
+    this.preview,
     this.onRemove,
   });
 
@@ -303,7 +304,12 @@ class FileRow extends StatelessWidget {
 
   /// Uzun ad kısaltılmak yerine alt satıra geçer.
   final bool wrapName;
+
+  /// Simgenin yerinde küçük hali görünecek görsel.
+  final File? preview;
   final VoidCallback? onRemove;
+
+  static const _previewSize = 40.0;
 
   @override
   Widget build(BuildContext context) {
@@ -312,6 +318,28 @@ class FileRow extends StatelessWidget {
     final muted = mutedColor ?? scheme.onSurfaceVariant;
     // Klasörden gelen dosyanın adı, uzun yolun sonunda kaybolmasın.
     final cut = name.lastIndexOf('/');
+    final icon = Icon(
+      fileIcon(name),
+      size: 20,
+      color: iconColor ?? scheme.primary,
+    );
+    final leading = preview == null
+        ? icon
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.file(
+              preview!,
+              width: _previewSize,
+              height: _previewSize,
+              fit: BoxFit.cover,
+              cacheWidth:
+                  (_previewSize * 2 * MediaQuery.devicePixelRatioOf(context))
+                      .round(),
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) =>
+                  SizedBox.square(dimension: _previewSize, child: icon),
+            ),
+          );
     return Padding(
       // İki satırlı olanlar birbirine yapışmasın.
       padding: EdgeInsets.fromLTRB(
@@ -321,10 +349,16 @@ class FileRow extends StatelessWidget {
         cut > 0 ? 4 : 0,
       ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: onRemove == null ? 40 : 48),
+        constraints: BoxConstraints(
+          minHeight: preview != null
+              ? _previewSize + 12
+              : onRemove == null
+              ? 40
+              : 48,
+        ),
         child: Row(
           children: [
-            Icon(fileIcon(name), size: 20, color: iconColor ?? scheme.primary),
+            leading,
             const SizedBox(width: 12),
             Expanded(
               child: Column(

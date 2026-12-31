@@ -41,7 +41,8 @@ class DraftCard extends StatelessWidget {
         : draft.preparing
         ? tr('Hazırlanıyor', 'Getting ready')
         : files.isNotEmpty
-        ? '${countFiles(files.length)}, ${formatBytes(draft.bytes)}'
+        ? '${text == null ? '' : tr('Metin ve ', 'Text and ')}'
+              '${countFiles(files.length)}, ${formatBytes(draft.bytes)}'
         : text != null
         ? tr('Metin hazır', 'Text is ready')
         : tr('Ne gönderelim?', 'What to send?');
@@ -85,16 +86,35 @@ class DraftCard extends StatelessWidget {
           if (text != null)
             _Inset(
               key: const ValueKey('metin'),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  text,
-                  maxLines: 5,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: scheme.cardInsetText,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        text,
+                        maxLines: files.isEmpty ? 5 : 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: scheme.cardInsetText,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  // Tek başınayken başlıktaki çarpı yeter.
+                  if (files.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: IconButton(
+                        tooltip: tr('Metni çıkar', 'Remove the text'),
+                        iconSize: 18,
+                        color: scheme.cardInsetMuted,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => draft.text = null,
+                      ),
+                    ),
+                ],
               ),
             ),
           if (files.isNotEmpty)
@@ -116,6 +136,9 @@ class DraftCard extends StatelessWidget {
                       size: files[index].size,
                       color: scheme.cardInsetText,
                       mutedColor: scheme.cardInsetMuted,
+                      preview: files.length > 20
+                          ? null
+                          : previewOf(files[index]),
                       onRemove: () => draft.remove(files[index]),
                     ),
                   ),
@@ -126,15 +149,7 @@ class DraftCard extends StatelessWidget {
             key: const ValueKey('düğmeler'),
             padding: const EdgeInsets.only(top: 16),
             child: _Buttons(
-              sources: [
-                for (final source in DraftSource.available)
-                  // Dosya ile metin birlikte gitmez; biri seçiliyken diğeri
-                  // onu sessizce silerdi.
-                  if (draft.isEmpty ||
-                      (source == DraftSource.text) == (text != null))
-                    source,
-              ],
-              editing: text != null,
+              hasText: text != null,
               // Bir şey seçiliyken sıradaki iş cihazı seçmektir.
               emphasize: draft.isEmpty,
               onPressed: draft.preparing ? null : onAdd,
@@ -171,14 +186,12 @@ class _Inset extends StatelessWidget {
 
 class _Buttons extends StatelessWidget {
   const _Buttons({
-    required this.sources,
-    required this.editing,
+    required this.hasText,
     required this.emphasize,
     required this.onPressed,
   });
 
-  final List<DraftSource> sources;
-  final bool editing;
+  final bool hasText;
   final bool emphasize;
   final void Function(DraftSource source)? onPressed;
 
@@ -186,9 +199,10 @@ class _Buttons extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       // Dar ekranda simge yazının üstünde durur.
-      final tall = constraints.maxWidth < 400 && sources.length > 1;
+      final tall = constraints.maxWidth < 400;
       final buttons = [
-        for (final source in sources) _button(context, source, tall),
+        for (final source in DraftSource.available)
+          _button(context, source, tall),
       ];
       return tall
           ? Row(
@@ -210,9 +224,9 @@ class _Buttons extends StatelessWidget {
           : null,
     );
     final onTap = onPressed == null ? null : () => onPressed!(source);
-    final label = editing
-        ? tr('Düzenle', 'Edit')
-        : emphasize
+    final editing = hasText && source == DraftSource.text;
+    // Düzenlemeyi kalem simgesi anlatır; uzun ad düğmeyi alt satıra iterdi.
+    final label = editing || emphasize || tall
         ? source.label
         : tr('${source.label} ekle', 'Add ${source.label.toLowerCase()}');
     final icon = editing ? Icons.edit_rounded : source.icon;

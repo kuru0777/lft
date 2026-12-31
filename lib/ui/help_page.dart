@@ -52,6 +52,17 @@ List<(IconData, String, List<String>)> get _topics => [
             'göndereceğini sorar.',
         'On the home page pick a file, ${_phone ? 'photo' : 'folder'} or text, then ${_phone ? 'tap' : 'click'} a device. If you pick the device first, LFT asks what to send.',
       ),
+      _phone
+          ? tr(
+              'Kopyaladığın bir görseli göndermek için "Metin"e dokun, sonra '
+                  '"Panodan yapıştır" de. Yanına yazdığın metinle birlikte gider.',
+              'To send an image you copied, tap "Text", then "Paste from clipboard". It goes together with whatever you write there.',
+            )
+          : tr(
+              'Kopyaladığın görseli, dosyayı ya da metni ana sayfada Ctrl+V ile '
+                  'yapıştırabilirsin. Metinle dosyalar tek seferde gider.',
+              'Press Ctrl+V on the home page to paste an image, files or text you copied. Text and files go together in one send.',
+            ),
       tr(
         'Karşı taraf kabul edince gönderim başlar. Aktarım sürerken iki taraf '
             'da vazgeçebilir.',

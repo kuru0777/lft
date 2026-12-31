@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/language.dart';
 import '../app_controller.dart';
@@ -11,6 +12,7 @@ import '../core/models.dart';
 import 'dialogs.dart';
 import 'draft_card.dart';
 import 'help_page.dart';
+import 'incoming.dart';
 import 'intro_page.dart';
 import 'link_card.dart';
 import 'mark.dart';
@@ -38,6 +40,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _app.onMessage = _say;
+    HardwareKeyboard.instance.addHandler(_onKey);
     _app.addListener(_askPicked);
     _askPicked();
     _app.addListener(_introduce);
@@ -46,10 +49,26 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _app
       ..removeListener(_askPicked)
       ..removeListener(_introduce);
     super.dispose();
+  }
+
+  /// Ctrl+V. Sayfada odak olmasa da çalışır; üstünde bir pencere varsa karışmaz.
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.keyV ||
+        !HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isAltPressed ||
+        !mounted ||
+        !(ModalRoute.of(context)?.isCurrent ?? false) ||
+        IncomingLayer.isOpen(_app)) {
+      return false;
+    }
+    unawaited(_app.paste());
+    return true;
   }
 
   void _say(String message) {
@@ -102,12 +121,14 @@ class _HomePageState extends State<HomePage> {
       case DraftSource.folder:
         await _app.pickFolder();
       case DraftSource.text:
-        final text = await showDialog<String>(
+        final written = await showDialog<Composed>(
           context: context,
           builder: (_) =>
               ComposeTextDialog(initial: _app.draft.text, sendsNow: sendsNow),
         );
-        if (text != null) _app.draft.text = text;
+        if (written == null) return;
+        _app.draft.text = written.text;
+        if (written.files.isNotEmpty) await _app.draft.add(() => written.files);
     }
   }
 

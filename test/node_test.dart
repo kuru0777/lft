@@ -127,6 +127,80 @@ void main() {
     await expectLater(alice.addByAddress('127.0.0.1'), fails('ulaşılamadı'));
   });
 
+  test('metin dosyaların yanında tek istekle gider', () async {
+    final sent = alice.sendFiles(duo.peerOf(bob), [
+      await duo.file('a.png', [1, 2]),
+    ], note: 'merhaba\nğüş');
+    await until(() => bob.pendingOffer != null);
+    expect(bob.pendingOffer!.note, 'merhaba\nğüş');
+    bob.accept(bob.pendingOffer!);
+    await until(() => sent.isFinished);
+    expect(sent.status, TransferStatus.done);
+    expect(duo.saved(bob), ['a.png']);
+    expect(duo.texts, isEmpty, reason: 'bir de ayrıca gelmez');
+
+    expect(
+      () => alice.sendFiles(
+        duo.peerOf(bob),
+        const [],
+        note: 'ğ' * (maxTextBytes ~/ 2 + 1),
+      ),
+      fails('Dosya olarak gönder'),
+    );
+  });
+
+  test(
+    'metni dosyayla birlikte alamayan eski sürüme ayrıca yollanır',
+    () async {
+      final identity = Identity.create();
+      final asked = <Map<Object?, Object?>>[];
+      var takesText = true;
+      final old = await HttpServer.bindSecure(
+        InternetAddress.loopbackIPv4,
+        0,
+        identity.securityContext,
+      );
+      addTearDown(() => old.close(force: true));
+      old.listen((request) async {
+        final body = await readAll(request);
+        switch (request.uri.path) {
+          case '/upload':
+            await request.reply(200);
+          case '/cancel':
+            asked.add({'cancel': (parseJson(body)! as Map)['error']});
+            await request.reply(200);
+          case _:
+            final offer = parseJson(body)! as Map<Object?, Object?>;
+            asked.add(offer);
+            offer.containsKey('files')
+                ? await request.reply(200, {'token': 'x'})
+                : await request.reply(takesText ? 200 : 409);
+        }
+      });
+      final peer = Peer(
+        id: identity.id,
+        name: 'eski',
+        platform: 'test',
+        address: '127.0.0.1',
+        port: old.port,
+      );
+      final files = [
+        await duo.file('a.txt', [1]),
+      ];
+      var sent = alice.sendFiles(peer, files, note: 'selam');
+      await until(() => sent.isFinished);
+      expect(sent.status, TransferStatus.done);
+      expect(asked.map((a) => a['text']), [null, 'selam']);
+
+      asked.clear();
+      takesText = false;
+      sent = alice.sendFiles(peer, files, note: 'selam');
+      await until(() => sent.isFinished);
+      expect(sent.status, TransferStatus.failed);
+      expect(asked.last['cancel'], sent.error, reason: 'boşuna beklemesin');
+    },
+  );
+
   test('çok uzun ya da alınmayan metin gitmez', () async {
     await expectLater(
       alice.sendText(duo.peerOf(bob), 'ğ' * (maxTextBytes ~/ 2 + 1)),

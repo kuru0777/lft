@@ -33,12 +33,12 @@ void main() {
     ].join(' | ');
     expect(
       all(),
-      '1,5 KB | %62 | 1 dosya | 3 dosya | 1 dk 5 sn | 2 dosya: a klasörü',
+      '1,5\u00a0KB | %62 | 1 dosya | 3 dosya | 1 dk 5 sn | 2 dosya: a klasörü',
     );
     isTurkish = false;
     expect(
       all(),
-      '1.5 KB | 62% | 1 file | 3 files | 1 min 5 s | 2 files: a folder',
+      '1.5\u00a0KB | 62% | 1 file | 3 files | 1 min 5 s | 2 files: a folder',
     );
   });
 
@@ -68,7 +68,7 @@ void main() {
     final english = await page('en-US,en;q=0.9,tr;q=0.8');
     expect(english, contains('<html lang="en">'));
     expect(english, contains('Upload file'));
-    expect(english, contains('1.5 KB'));
+    expect(english, contains('1.5\u00a0KB'));
     expect(english, isNot(matches('[çğışİ]')));
     for (final turkish in [
       await page('tr-TR,tr;q=0.9,en;q=0.8'),
@@ -76,7 +76,7 @@ void main() {
     ]) {
       expect(turkish, contains('<html lang="tr">'));
       expect(turkish, contains('Dosya yükle'));
-      expect(turkish, contains('1,5 KB'));
+      expect(turkish, contains('1,5\u00a0KB'));
     }
   });
 }
